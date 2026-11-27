@@ -66,7 +66,7 @@ def _gate_ticker_response_to_normalized(raw: Any) -> Dict[str, Any]:
 
 
 class _GateBase(BaseRestClient):
-    _CHANNEL_ID = "dinger"
+    _CHANNEL_ID = ""
 
     def __init__(self, *, api_key: str, secret_key: str, base_url: str = "https://api.gateio.ws", timeout_sec: float = 15.0, channel_id: str = ""):
         super().__init__(base_url=base_url, timeout_sec=timeout_sec)

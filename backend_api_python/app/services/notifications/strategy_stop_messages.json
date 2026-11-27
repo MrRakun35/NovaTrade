@@ -372,5 +372,39 @@
       "row": "{symbol} | {action} | الكمية المطلوبة: {quantity} | الكمية المنفذة: {filled} | {status} {error}",
       "footnote": "هذا الإشعار لقطة لحالة الأوامر في قائمة الانتظار، وليس تأكيدًا لاكتمال إعادة الموازنة بالكامل. قبول الأمر أو انتظار تأكيده لا يعني بالضرورة تنفيذه. راجع النتائج اللاحقة وسجلات الأوامر الفردية في التطبيق. فشل بعض الأوامر لا يلغي الأوامر الأخرى التي نُفذت بنجاح."
     }
+  },
+  "tr-TR": {
+    "title": "{brand} | Strateji otomatik olarak durduruldu",
+    "body": "Strateji: {name} (#{id})\nArdışık başarısız emir sayısı: {count}\nNeden: {reason}\n\nStrateji durduruldu. Bu işlem mevcut pozisyonları tasfiye etmez. Mevcut pozisyonları ve borsadaki emirleri gözden geçirin, nedeni giderin ve hazır olduğunuzda manuel olarak yeniden başlatın.",
+    "batch_body": "Strateji: {name} (#{id})\nArdışık başarısız yeniden dengeleme grubu sayısı: {count}\nNeden: {reason}\n\nBu başarısız gruplarda hiçbir emir kabul edilmedi. Strateji mevcut pozisyonları tasfiye etmeden durduruldu. Pozisyonları ve borsadaki emirleri gözden geçirin, nedeni giderin ve hazır olduğunuzda manuel olarak yeniden başlatın.",
+    "rebalance": {
+      "title": "{brand} | Portföy yeniden dengeleme özeti",
+      "virtual_log": "Sanal emir sonucu kaydedildi; bildirimler yeniden dengeleme grubuna göre birleştirilir. Sembol: {symbol}, emir #{id}.",
+      "header": "Strateji: {name} (#{id})\nGrup: {batch}\nKuyruktaki emirler: {total}",
+      "modes": {
+        "live": "Mod: canlı işlem",
+        "signal": "Mod: yalnızca sinyal / sanal hesap (gerçek emir yok)"
+      },
+      "statuses": {
+        "filled": "Gerçekleşti",
+        "partial": "Kısmen gerçekleşti",
+        "accepted": "Kabul edildi / gerçekleşme bekleniyor",
+        "failed": "Başarısız",
+        "cancelled": "İptal edildi",
+        "pending": "Onay bekliyor"
+      },
+      "actions": {
+        "open_long": "Long aç",
+        "add_long": "Long ekle",
+        "close_long": "Long kapat",
+        "reduce_long": "Long azalt",
+        "open_short": "Short aç",
+        "add_short": "Short ekle",
+        "close_short": "Short kapat",
+        "reduce_short": "Short azalt"
+      },
+      "row": "{symbol} | {action} | İstenen: {quantity} | Gerçekleşen: {filled} | {status} {error}",
+      "footnote": "Bu, kuyruktaki emirlerin anlık durum özetidir ve tüm yeniden dengelemenin tamamlandığı anlamına gelmez. Kabul edilen veya bekleyen emirler henüz gerçekleşmemiş olabilir. Sonraki sonuçlar ve bireysel emir kayıtları uygulama içinde görüntülenebilir. Bireysel başarısızlıklar başarılı emirleri geri almaz."
+    }
   }
 }

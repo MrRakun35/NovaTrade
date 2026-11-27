@@ -21,6 +21,7 @@ LANGUAGE_NAMES = {
     "ko-KR": "Korean",
     "ru-RU": "Russian",
     "th-TH": "Thai",
+    "tr-TR": "Turkish",
     "vi-VN": "Vietnamese",
     "zh-CN": "Simplified Chinese",
     "zh-TW": "Traditional Chinese",

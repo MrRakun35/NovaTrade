@@ -69,6 +69,9 @@ CRYPTO_VENUE_CAPABILITIES: Dict[str, VenueCapability] = {
         }),
     ),
     "htx": VenueCapability("htx", frozenset({"spot", "swap"})),
+    "hyperliquid": VenueCapability("hyperliquid", frozenset({"swap"})),
+    "aster": VenueCapability("aster", frozenset({"swap"}), aliases=frozenset({"asterdex", "aster_dex"})),
+    "rota": VenueCapability("rota", frozenset({"swap"}), aliases=frozenset({"orderly", "rota_dex"})),
 }
 
 

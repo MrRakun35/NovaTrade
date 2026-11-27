@@ -91,7 +91,7 @@ def get_market_types():
     user-facing market lists stay in lock-step.
     """
     # Keep a stable UX order; CN/HK near US; MOEX last (niche vs crypto/FX/futures).
-    desired_order = ['USStock', 'CNStock', 'HKStock', 'Crypto', 'Forex', 'Futures', 'MOEX']
+    desired_order = ['USStock', 'CNStock', 'HKStock', 'BIST', 'Crypto', 'Forex', 'Futures', 'MOEX']
     order_rank = {v: i for i, v in enumerate(desired_order)}
 
     def _normalize_item(x):
@@ -142,20 +142,22 @@ def get_menu_footer_config():
     """
     data = {
         'contact': {
-            'support_url': 'https://github.com/',
-            'feature_request_url': 'https://github.com/',
-            'email': 'support@example.com',
-            'live_chat_url': 'https://github.com/'
+            'support_url': '',
+            'feature_request_url': '',
+            'email': '',
+            'live_chat_url': ''
         },
         'social_accounts': [
-            {'name': 'GitHub', 'icon': 'github', 'url': 'https://github.com/'},
-            {'name': 'X', 'icon': 'x', 'url': 'https://x.com/'}
+            {'name': 'GitHub', 'icon': 'github', 'url': 'https://github.com/MrRakun35/NovaTrade'},
+            {'name': 'X', 'icon': 'x', 'url': 'https://x.com/MrRakun35'},
+            {'name': 'Telegram', 'icon': 'telegram', 'url': 'https://t.me/algobotapp'},
+            {'name': 'YouTube', 'icon': 'youtube', 'url': 'https://www.youtube.com/@mr_rakun35'}
         ],
         'legal': {
             'user_agreement': '',
             'privacy_policy': ''
         },
-            'copyright': '(c) 2025-2026 QuantDinger'
+            'copyright': '(c) 2025-2026 NovaTrade'
     }
     return jsonify({'code': 1, 'msg': 'success', 'data': data})
 
@@ -239,13 +241,14 @@ def search_assets():
     try:
         market = (request.args.get('market') or '').strip()
         keyword = (request.args.get('keyword') or '').strip()
+        exchange_id = (request.args.get('exchange_id') or request.args.get('exchangeId') or '').strip()
         limit = int(request.args.get('limit') or 20)
-        if not market or (not keyword and market != 'Futures'):
+        if not market or (not keyword and not exchange_id and market not in {'Futures', 'BIST', 'Crypto'}):
             return jsonify({'code': 1, 'msg': 'success', 'data': []})
         return jsonify({
             'code': 1,
             'msg': 'success',
-            'data': search_market_assets(market=market, keyword=keyword, limit=limit),
+            'data': search_market_assets(market=market, keyword=keyword, limit=limit, exchange_id=exchange_id),
         })
     except Exception as e:
         logger.error(f"search_assets failed: {str(e)}")
@@ -308,6 +311,25 @@ def add_watchlist():
         return jsonify({'code': 1, 'msg': 'success', 'data': None})
     except Exception as e:
         logger.error(f"add_watchlist failed: {str(e)}")
+        logger.error(traceback.format_exc())
+        return jsonify({'code': 0, 'msg': str(e), 'data': None}), 500
+
+
+@market_blp.route('/watchlist/add-bist-group', methods=['POST'])
+@login_required
+def add_bist_watchlist_group():
+    """Bulk-add BIST 30, BIST 100, or all BIST symbols to the user's watchlist."""
+    try:
+        from app.services.market.watchlist import add_bist_group_to_watchlist
+
+        data = request.get_json() or {}
+        group = (data.get('group') or '').strip().lower()
+        result = add_bist_group_to_watchlist(g.user_id, group)
+        return jsonify({'code': 1, 'msg': 'success', 'data': result})
+    except ValueError as exc:
+        return jsonify({'code': 0, 'msg': str(exc), 'data': None}), 400
+    except Exception as e:
+        logger.error(f"add_bist_watchlist_group failed: {str(e)}")
         logger.error(traceback.format_exc())
         return jsonify({'code': 0, 'msg': str(e), 'data': None}), 500
 

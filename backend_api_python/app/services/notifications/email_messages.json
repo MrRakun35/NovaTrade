@@ -812,5 +812,79 @@
         }
       }
     }
+  },
+  "tr-TR": {
+    "footer": "{brand} · Otomatik bildirim",
+    "strategy": "Strateji",
+    "batch": "Grup",
+    "total": "Kuyruktaki emirler",
+    "details": "Emir ayrıntıları",
+    "requested": "İstenen",
+    "filled": "Gerçekleşen",
+    "reason": "Neden",
+    "order_failures": "Ardışık başarısız emirler",
+    "batch_failures": "Ardışık başarısız gruplar",
+    "stop_title": "Strateji otomatik olarak durduruldu",
+    "stop_note": "Mevcut pozisyonlar tasfiye edilmedi. Pozisyonları ve borsadaki emirleri gözden geçirin, nedeni giderin ve hazır olduğunuzda manuel olarak yeniden başlatın.",
+    "batch_note": "Bu başarısız gruplarda hiçbir emir kabul edilmedi.",
+    "rebalance_title": "Portföy yeniden dengeleme özeti",
+    "signal_title": "{brand} Sinyali",
+    "signal_note": "{brand} sinyal motoru tarafından oluşturuldu. İşlem yapmadan önce yürütme modunu ve borsa hesabını doğrulayın.",
+    "test_title": "{brand} bildirim testi",
+    "test_body": "Bu, {brand} profil bildirim ayarlarından gönderilen bir test mesajıdır. Bu mesajı aldıysanız kanal doğru yapılandırılmıştır.",
+    "test_note": "{brand} bildirim kanalı kontrolü başarılı.",
+    "signal_labels": {
+      "strategy": "Strateji",
+      "symbol": "Sembol",
+      "signal": "Sinyal",
+      "price": "Fiyat",
+      "stake": "Tutar",
+      "pending": "Bekleyen emir",
+      "mode": "Mod",
+      "time": "Zaman"
+    },
+    "signal_modes": {
+      "live": "Canlı",
+      "signal": "Sinyal / sanal hesap (gerçek emir yok)",
+      "paper": "Deneme işlemi",
+      "backtest": "Geriye dönük test"
+    },
+    "verification": {
+      "intro": "{action} için bu kodu girin.",
+      "expires": "{minutes} dakika boyunca geçerlidir.",
+      "notice": "Bu kodu kimseyle paylaşmayın. Bu talebi siz oluşturmadıysanız bu e-postayı yok sayabilirsiniz.",
+      "types": {
+        "register": {
+          "subject": "{brand} - Kayıt Doğrulama Kodu",
+          "title": "E-postanızı doğrulayın",
+          "action": "kaydınızı tamamlamak"
+        },
+        "login": {
+          "subject": "{brand} - Hızlı Giriş Doğrulama Kodu",
+          "title": "Giriş kodunuz",
+          "action": "hesabınıza giriş yapmak"
+        },
+        "reset_password": {
+          "subject": "{brand} - Şifre Sıfırlama Doğrulama Kodu",
+          "title": "Şifrenizi sıfırlayın",
+          "action": "şifrenizi sıfırlamak"
+        },
+        "change_password": {
+          "subject": "{brand} - Şifre Değişikliği Doğrulama Kodu",
+          "title": "Şifrenizi değiştirin",
+          "action": "şifrenizi değiştirmek"
+        },
+        "change_email": {
+          "subject": "{brand} - E-posta Değişikliği Doğrulama Kodu",
+          "title": "Yeni e-postanızı doğrulayın",
+          "action": "e-posta adresinizi değiştirmek"
+        },
+        "default": {
+          "subject": "{brand} - Doğrulama Kodu",
+          "title": "Doğrulama kodunuz",
+          "action": "doğrulamayı tamamlamak"
+        }
+      }
+    }
   }
 }

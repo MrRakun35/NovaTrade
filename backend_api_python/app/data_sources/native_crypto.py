@@ -11,7 +11,17 @@ import requests
 from app.data_sources.candle_calendar import candle_open
 
 
-SUPPORTED_EXCHANGES = ("binance", "bitget", "bybit", "okx", "gate", "htx")
+SUPPORTED_EXCHANGES = (
+    "binance",
+    "bitget",
+    "bybit",
+    "okx",
+    "gate",
+    "htx",
+    "hyperliquid",
+    "aster",
+    "rota",
+)
 
 _COMMON_TIMEFRAMES = {
     "1m": "1m",
@@ -36,6 +46,9 @@ _SUPPORTED_TIMEFRAMES = {
     "bitget": {"1m", "5m", "15m", "30m", "1h", "4h", "6h", "12h", "1d"},
     "gate": {"1m", "5m", "15m", "30m", "1h", "4h", "8h", "1d", "1w"},
     "htx": {"1m", "5m", "15m", "30m", "1h", "4h", "1d", "1w"},
+    "hyperliquid": {"1m", "3m", "5m", "15m", "30m", "1h", "2h", "4h", "8h", "12h", "1d", "1w"},
+    "aster": set(_COMMON_TIMEFRAMES),
+    "rota": {"1m", "5m", "15m", "30m", "1h", "4h", "12h", "1d", "1w"},
 }
 
 _TIMEFRAME_SECONDS = {
@@ -61,8 +74,14 @@ class NativeCryptoAPIError(RuntimeError):
 
 def normalize_exchange_id(exchange_id: str) -> str:
     value = str(exchange_id or "").strip().lower()
-    if value == "huobi":
-        value = "htx"
+    aliases = {
+        "huobi": "htx",
+        "asterdex": "aster",
+        "aster_dex": "aster",
+        "orderly": "rota",
+        "rota_dex": "rota",
+    }
+    value = aliases.get(value, value)
     if value not in SUPPORTED_EXCHANGES:
         raise ValueError(f"Unsupported crypto exchange: {value or '<empty>'}")
     return value
@@ -213,9 +232,27 @@ class NativeCryptoPublicClient:
                 )
         return payload
 
+    def _post(self, url: str, json_body: Optional[Dict[str, Any]] = None) -> Any:
+        self._throttle()
+        response = self._http_session().post(
+            url,
+            json=json_body or {},
+            timeout=self.timeout,
+            proxies=self._proxies,
+            headers={"User-Agent": "NovaTrade/5 public-market", "Content-Type": "application/json"},
+        )
+        try:
+            response.raise_for_status()
+        except requests.HTTPError as exc:
+            detail = str(response.text or "").strip()[:2000]
+            raise NativeCryptoAPIError(
+                f"{self.id} public API HTTP {response.status_code}: {detail or exc}"
+            ) from exc
+        return response.json()
+
     def _native_symbol(self, symbol: str) -> str:
         base, quote = _symbol_parts(symbol)
-        if self.id in {"binance", "bybit", "bitget"}:
+        if self.id in {"binance", "bybit", "bitget", "aster"}:
             return f"{base}{quote}"
         if self.id == "okx":
             return f"{base}-{quote}-SWAP" if self.market_type == "swap" else f"{base}-{quote}"
@@ -223,6 +260,11 @@ class NativeCryptoPublicClient:
             return f"{base}_{quote}"
         if self.id == "htx":
             return f"{base}-{quote}" if self.market_type == "swap" else f"{base}{quote}".lower()
+        if self.id == "hyperliquid":
+            return base
+        if self.id == "rota":
+            q = "USDC" if quote == "USDT" else quote
+            return f"PERP_{base}_{q}"
         raise ValueError(f"Unsupported crypto exchange: {self.id}")
 
     def load_markets(self, reload: bool = False) -> Dict[str, Dict[str, Any]]:
@@ -388,6 +430,69 @@ class NativeCryptoPublicClient:
                 }
                 for item in payload.get("data") or []
             ]
+        if self.id == "hyperliquid":
+            payload = self._post("https://api.hyperliquid.xyz/info", {"type": "meta"})
+            rows: List[Dict[str, Any]] = []
+            for item in payload.get("universe") or []:
+                if not isinstance(item, dict):
+                    continue
+                name = str(item.get("name") or "").strip().upper()
+                if not name:
+                    continue
+                rows.append(
+                    {
+                        "id": name,
+                        "base": name,
+                        "quote": "USDC",
+                        "settle": "USDC",
+                        "active": not bool(item.get("isDelisted")),
+                        "info": item,
+                    }
+                )
+            return rows
+        if self.id == "aster":
+            payload = self._get("https://fapi.asterdex.com/fapi/v1/exchangeInfo")
+            rows = []
+            for item in payload.get("symbols") or []:
+                if not isinstance(item, dict):
+                    continue
+                contract_type = item.get("contractType")
+                if contract_type and contract_type != "PERPETUAL":
+                    continue
+                rows.append(
+                    {
+                        "id": item.get("symbol"),
+                        "base": item.get("baseAsset"),
+                        "quote": item.get("quoteAsset"),
+                        "settle": item.get("marginAsset") or item.get("quoteAsset"),
+                        "active": item.get("status") == "TRADING",
+                        "info": item,
+                    }
+                )
+            return rows
+        if self.id == "rota":
+            payload = self._get("https://api-evm.orderly.org/v1/public/info")
+            rows = []
+            for item in (payload.get("data") or {}).get("rows") or []:
+                if not isinstance(item, dict):
+                    continue
+                sym = str(item.get("symbol") or "").strip()
+                parts = sym.split("_")
+                if len(parts) < 3 or parts[0] != "PERP":
+                    continue
+                base = parts[1].upper()
+                quote = parts[2].upper()
+                rows.append(
+                    {
+                        "id": sym,
+                        "base": base,
+                        "quote": quote,
+                        "settle": quote,
+                        "active": True,
+                        "info": item,
+                    }
+                )
+            return rows
         raise ValueError(f"Unsupported crypto exchange: {self.id}")
 
     def fetch_ticker(self, symbol: str) -> Dict[str, Any]:
@@ -512,6 +617,54 @@ class NativeCryptoPublicClient:
                 quote_volume=row.get("vol"),
                 timestamp=payload.get("ts"),
             )
+        if self.id == "hyperliquid":
+            payload = self._post("https://api.hyperliquid.xyz/info", {"type": "metaAndAssetCtxs"})
+            if not isinstance(payload, list) or len(payload) < 2:
+                raise NativeCryptoAPIError(f"No ticker returned by hyperliquid for {symbol}")
+            universe = (payload[0] or {}).get("universe") or []
+            ctxs = payload[1] or []
+            ctx = None
+            for idx, meta_item in enumerate(universe):
+                if isinstance(meta_item, dict) and str(meta_item.get("name") or "").upper() == native:
+                    if idx < len(ctxs) and isinstance(ctxs[idx], dict):
+                        ctx = ctxs[idx]
+                    break
+            if ctx is None:
+                raise NativeCryptoAPIError(f"No ticker returned by hyperliquid for {symbol}")
+            return _ticker(
+                symbol=canonical,
+                last=ctx.get("markPx") or ctx.get("midPx"),
+                open_price=ctx.get("prevDayPx"),
+                quote_volume=ctx.get("dayNtlVlm"),
+                timestamp=int(time.time() * 1000),
+            )
+        if self.id == "aster":
+            row = self._get("https://fapi.asterdex.com/fapi/v1/ticker/24hr", {"symbol": native})
+            return _ticker(
+                symbol=canonical,
+                last=row.get("lastPrice"),
+                open_price=row.get("openPrice"),
+                high=row.get("highPrice"),
+                low=row.get("lowPrice"),
+                change=row.get("priceChange"),
+                percentage=row.get("priceChangePercent"),
+                quote_volume=row.get("quoteVolume"),
+                timestamp=row.get("closeTime"),
+            )
+        if self.id == "rota":
+            payload = self._get(f"https://api-evm.orderly.org/v1/public/futures/{native}")
+            row = payload.get("data") or {}
+            if not isinstance(row, dict) or not row:
+                raise NativeCryptoAPIError(f"No ticker returned by rota for {symbol}")
+            return _ticker(
+                symbol=canonical,
+                last=row.get("mark_price") or row.get("index_price") or row.get("24h_close"),
+                open_price=row.get("24h_open"),
+                high=row.get("24h_high"),
+                low=row.get("24h_low"),
+                quote_volume=row.get("24h_amount"),
+                timestamp=payload.get("timestamp") or int(time.time() * 1000),
+            )
         raise ValueError(f"Unsupported crypto exchange: {self.id}")
 
     def ohlcv_page_limit(self, *, historical: bool = False) -> int:
@@ -522,6 +675,8 @@ class NativeCryptoPublicClient:
             return 100
         if self.id == "htx":
             return 2000
+        if self.id in {"hyperliquid", "rota"}:
+            return 500
         return 1000
 
     def fetch_ohlcv(
@@ -677,6 +832,69 @@ class NativeCryptoPublicClient:
                     "Incomplete K-line history: HTX spot REST only exposes its recent "
                     "2000 candles; the requested start requires an archival data source"
                 )
+        elif self.id == "hyperliquid":
+            hl_interval = timeframe if timeframe in _COMMON_TIMEFRAMES else "1h"
+            start_ms = int(since) if since is not None else max(0, upper_bound - tf_ms * limit)
+            payload = self._post(
+                "https://api.hyperliquid.xyz/info",
+                {
+                    "type": "candleSnapshot",
+                    "req": {
+                        "coin": native,
+                        "interval": hl_interval,
+                        "startTime": start_ms,
+                        "endTime": page_end,
+                    },
+                },
+            )
+            parsed = [
+                [int(row["t"]), _float(row["o"]), _float(row["h"]), _float(row["l"]), _float(row["c"]), _float(row["v"])]
+                for row in (payload or [])
+                if isinstance(row, dict) and row.get("t") is not None
+            ]
+        elif self.id == "aster":
+            params = {"symbol": native, "interval": timeframe, "limit": limit}
+            if since is not None:
+                params["startTime"] = int(since)
+                params["endTime"] = page_end
+            elif until is not None:
+                params["endTime"] = page_end
+            payload = self._get("https://fapi.asterdex.com/fapi/v1/klines", params)
+            parsed = [
+                [int(row[0]), _float(row[1]), _float(row[2]), _float(row[3]), _float(row[4]), _float(row[5])]
+                for row in (payload or [])
+                if isinstance(row, (list, tuple)) and len(row) >= 6
+            ]
+        elif self.id == "rota":
+            rota_resolution = {
+                "1m": "1",
+                "5m": "5",
+                "15m": "15",
+                "30m": "30",
+                "1h": "60",
+                "4h": "240",
+                "12h": "720",
+                "1d": "1D",
+                "1w": "1W",
+            }.get(timeframe, "60")
+            tf_s = max(60, tf_ms // 1000)
+            to_s = int(page_end // 1000)
+            from_s = int(since // 1000) if since is not None else max(0, to_s - tf_s * limit)
+            payload = self._get(
+                "https://api-evm.orderly.org/v1/tv/history",
+                {"symbol": native, "resolution": rota_resolution, "from": from_s, "to": to_s},
+            )
+            ts_list = payload.get("t") or [] if isinstance(payload, dict) else []
+            o_list = payload.get("o") or [] if isinstance(payload, dict) else []
+            h_list = payload.get("h") or [] if isinstance(payload, dict) else []
+            l_list = payload.get("l") or [] if isinstance(payload, dict) else []
+            c_list = payload.get("c") or [] if isinstance(payload, dict) else []
+            v_list = payload.get("v") or [] if isinstance(payload, dict) else []
+            count = min(len(ts_list), len(o_list), len(h_list), len(l_list), len(c_list), len(v_list))
+            parsed = [
+                [int(ts_list[i]) * 1000, _float(o_list[i]), _float(h_list[i]), _float(l_list[i]), _float(c_list[i]), _float(v_list[i])]
+                for i in range(count)
+            ]
         else:
             raise ValueError(f"Unsupported crypto exchange: {self.id}")
         lower_bound = int(since) if since is not None else 0

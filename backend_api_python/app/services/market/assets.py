@@ -111,22 +111,57 @@ def get_market_asset(
     return normalize_asset_row(rows[0])
 
 
-def search_market_assets(*, market: str, keyword: str, limit: int = 20) -> list[dict[str, Any]]:
+_BIST_PRIORITY_SYMBOLS = (
+    "THYAO", "GARAN", "ASELS", "AKBNK", "KCHOL", "BIMAS", "TUPRS", "SISE",
+    "EREGL", "SAHOL", "YKBNK", "ISCTR", "FROTO", "TOASO", "PGSUS", "TCELL",
+    "TTKOM", "MGROS", "SASA", "HEKTS", "ENKAI", "TAVHL", "AEFES", "KOZAL",
+    "PETKM", "HALKB", "VAKBN", "DOAS", "ASTOR", "KRDMD",
+)
+
+_CRYPTO_PRIORITY_SYMBOLS = (
+    "BTC/USDT", "BTC/USDC", "ETH/USDT", "ETH/USDC", "SOL/USDT", "SOL/USDC",
+    "XRP/USDT", "XRP/USDC", "BNB/USDT", "HYPE/USDC", "HYPE/USDT", "DOGE/USDT",
+    "DOGE/USDC", "AVAX/USDT", "AVAX/USDC", "SUI/USDT", "SUI/USDC", "ARB/USDT",
+    "ARB/USDC", "LINK/USDT", "LINK/USDC", "ASTER/USDT", "ORDER/USDC", "ADA/USDT",
+    "TON/USDT",
+)
+
+
+def _priority_order_case(symbols: tuple[str, ...]) -> tuple[str, list[str]]:
+    whens = " ".join(f"WHEN UPPER(symbol) = ? THEN {idx}" for idx, _ in enumerate(symbols))
+    return f"CASE {whens} ELSE {len(symbols)} END", list(symbols)
+
+
+def search_market_assets(*, market: str, keyword: str, limit: int = 20, exchange_id: str = "") -> list[dict[str, Any]]:
     normalized_market = _clean(market)
     normalized_keyword = _clean(keyword).upper()
+    raw_exchange = _clean(exchange_id).lower()
+    if raw_exchange:
+        from app.services.live_trading.capabilities import canonical_exchange_id
+
+        normalized_exchange = canonical_exchange_id(raw_exchange)
+    else:
+        normalized_exchange = ""
     if normalized_market == 'HKStock' and not normalized_keyword.isdigit():
         canonical = equity_symbol(normalized_keyword, 'HKStock')
         if re.fullmatch(r'\d{5}\.HK', canonical):
             normalized_keyword = canonical[:-3]
     safe_limit = max(1, min(int(limit or 20), 100))
-    if not normalized_market or (not normalized_keyword and normalized_market != 'Futures'):
+    if not normalized_market or (
+        not normalized_keyword
+        and not normalized_exchange
+        and normalized_market not in {'Futures', 'BIST', 'Crypto'}
+    ):
         return []
 
     like_value = f"%{normalized_keyword}%"
     futures_clause = ""
-    catalog_params = []
+    catalog_params: list[Any] = []
+    if normalized_exchange:
+        futures_clause += " AND LOWER(s.exchange) = ?"
+        catalog_params.append(normalized_exchange)
     if normalized_market == 'Futures':
-        futures_clause = """
+        futures_clause += """
             AND s.product_meta::jsonb->>'expiry' ~ '^[0-9]{8}$'
             AND s.product_meta::jsonb->>'expiry' >= TO_CHAR(CURRENT_TIMESTAMP AT TIME ZONE 'UTC', 'YYYYMMDD')
             AND COALESCE(NULLIF(REPLACE(s.product_meta::jsonb->>'last_trade_date', '-', ''), ''), s.product_meta::jsonb->>'expiry') >= TO_CHAR(CURRENT_TIMESTAMP AT TIME ZONE 'UTC', 'YYYYMMDD')
@@ -136,6 +171,20 @@ def search_market_assets(*, market: str, keyword: str, limit: int = 20) -> list[
             futures_clause += " AND s.product_meta::jsonb->>'root' = ?"
             catalog_params.append(normalized_keyword)
             like_value = '%%'
+
+    order_params: list[Any]
+    if not normalized_keyword and normalized_market == "BIST":
+        priority_expr, priority_params = _priority_order_case(_BIST_PRIORITY_SYMBOLS)
+        order_clause = f"{priority_expr}, symbol, id"
+        order_params = priority_params
+    elif not normalized_keyword and normalized_market == "Crypto":
+        priority_expr, priority_params = _priority_order_case(_CRYPTO_PRIORITY_SYMBOLS)
+        order_clause = f"{priority_expr}, symbol, id"
+        order_params = priority_params
+    else:
+        order_clause = "CASE WHEN UPPER(symbol) = ? THEN 0 WHEN UPPER(symbol) LIKE ? THEN 1 ELSE 2 END, symbol, id"
+        order_params = [normalized_keyword, f"{normalized_keyword}%"]
+
     with get_db_connection() as db:
         cur = db.cursor()
         cur.execute(
@@ -151,8 +200,7 @@ def search_market_assets(*, market: str, keyword: str, limit: int = 20) -> list[
                 {futures_clause}
               )
             ORDER BY
-              CASE WHEN UPPER(symbol) = ? THEN 0 WHEN UPPER(symbol) LIKE ? THEN 1 ELSE 2 END,
-              symbol, id
+              {order_clause}
             {'' if normalized_market == 'HKStock' else 'LIMIT ?'}
             """,
             (
@@ -161,8 +209,7 @@ def search_market_assets(*, market: str, keyword: str, limit: int = 20) -> list[
                 like_value,
                 like_value,
                 *catalog_params,
-                normalized_keyword,
-                f"{normalized_keyword}%",
+                *order_params,
                 *([] if normalized_market == 'HKStock' else [safe_limit]),
             ),
         )

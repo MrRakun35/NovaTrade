@@ -219,14 +219,14 @@ CONFIG_SCHEMA = {
                 'key': 'BRAND_APP_NAME',
                 'label': 'App Name',
                 'type': 'text',
-                'default': 'QuantDinger',
+                'default': 'NovaTrade',
                 'description': 'Product name shown in the browser tab title and footer copyright.'
             },
             {
                 'key': 'BRAND_COPYRIGHT',
                 'label': 'Footer Copyright',
                 'type': 'text',
-                'default': '© 2025-2026 QuantDinger. All rights reserved.',
+                'default': '© 2025-2026 NovaTrade. All rights reserved.',
                 'description': 'Plain-text copyright line shown at the bottom of every page.'
             },
             {
@@ -269,28 +269,28 @@ CONFIG_SCHEMA = {
                 'key': 'BRAND_CONTACT_EMAIL',
                 'label': 'Support Email',
                 'type': 'text',
-                'default': 'support@quantdinger.com',
+                'default': '',
                 'description': 'Public support email shown in the sidebar footer (mailto:).'
             },
             {
                 'key': 'BRAND_CONTACT_SUPPORT_URL',
                 'label': 'Support / Help URL',
                 'type': 'text',
-                'default': 'https://t.me/quantdinger',
+                'default': '',
                 'description': 'Link target for the "Support" footer item (Telegram group, ticket portal, etc.).'
             },
             {
                 'key': 'BRAND_CONTACT_LIVE_CHAT_URL',
                 'label': 'Live Chat URL',
                 'type': 'text',
-                'default': 'https://t.me/quantdinger',
+                'default': '',
                 'description': 'Link target for the "Live Chat" footer item.'
             },
             {
                 'key': 'BRAND_CONTACT_FEATURE_REQUEST_URL',
                 'label': 'Feature Request URL',
                 'type': 'text',
-                'default': 'https://github.com/OpenByteInc/QuantDinger/issues',
+                'default': '',
                 'description': 'Where to send users who want to file an issue or feature request.'
             },
         ]
@@ -398,7 +398,7 @@ CONFIG_SCHEMA = {
                 'key': 'ADMIN_USER',
                 'label': 'Admin Username',
                 'type': 'text',
-                'default': 'quantdinger',
+                'default': 'NovaTrade',
                 'description': 'Administrator login username'
             },
             {
@@ -927,7 +927,71 @@ CONFIG_SCHEMA = {
                 'label': 'Default Crypto Exchange',
                 'type': 'text',
                 'default': 'binance',
-                'description': 'Default crypto market-data exchange: binance, bitget, bybit, okx, gate, or htx'
+                'description': 'Default crypto market-data exchange: binance, bitget, bybit, okx, gate, htx, hyperliquid, aster, or rota'
+            },
+            {
+                'key': 'BUILDER_ADDRESS',
+                'label': 'Hyperliquid Builder Address',
+                'type': 'text',
+                'required': False,
+                'default': '0x97F3835f5986712DB85d17FF63BeA8B7a92B6f31',
+                'description': 'Builder wallet address included on Hyperliquid orders.'
+            },
+            {
+                'key': 'HYPERLIQUID_BUILDER_FEE_BPS',
+                'label': 'Hyperliquid Builder Fee (bps)',
+                'type': 'number',
+                'required': False,
+                'default': '5',
+                'description': 'Hyperliquid builder fee in basis points (5 = 5 bps / 0.05%).'
+            },
+            {
+                'key': 'HYPERLIQUID_TESTNET',
+                'label': 'Hyperliquid Testnet',
+                'type': 'boolean',
+                'required': False,
+                'default': 'False',
+                'description': 'Route Hyperliquid requests to testnet by default.'
+            },
+            {
+                'key': 'ASTER_BUILDER_ADDRESS',
+                'label': 'AsterDEX Builder Address',
+                'type': 'text',
+                'required': False,
+                'default': '0x97F3835f5986712DB85d17FF63BeA8B7a92B6f31',
+                'description': 'Builder wallet address included on AsterDEX V3 orders.'
+            },
+            {
+                'key': 'ASTER_BUILDER_FEE_RATE',
+                'label': 'AsterDEX Builder Fee (bps)',
+                'type': 'number',
+                'required': False,
+                'default': '5',
+                'description': 'AsterDEX builder fee in basis points (5 = 5 bps / 0.0005).'
+            },
+            {
+                'key': 'ASTER_TESTNET',
+                'label': 'AsterDEX Testnet',
+                'type': 'boolean',
+                'required': False,
+                'default': 'False',
+                'description': 'Route AsterDEX requests to testnet by default.'
+            },
+            {
+                'key': 'ROTA_BROKER_ID',
+                'label': 'Rota (Orderly) Broker ID',
+                'type': 'text',
+                'required': False,
+                'default': 'rota_dex',
+                'description': 'Orderly Network broker_id for Rota.'
+            },
+            {
+                'key': 'ROTA_TESTNET',
+                'label': 'Rota Testnet',
+                'type': 'boolean',
+                'required': False,
+                'default': 'False',
+                'description': 'Route Rota (Orderly Network) requests to testnet by default.'
             },
             {
                 'key': 'FINNHUB_API_KEY',
@@ -2348,9 +2412,9 @@ def save_settings():
                 if not admin_username:
                     try:
                         from app.config.settings import Config
-                        admin_username = str(Config.ADMIN_USER or 'quantdinger')
+                        admin_username = str(Config.ADMIN_USER or 'NovaTrade')
                     except Exception:
-                        admin_username = 'quantdinger'
+                        admin_username = 'NovaTrade'
 
                 admin_user = user_service.get_user_by_username(admin_username)
                 if not admin_user:

@@ -289,11 +289,12 @@ def fetch_crypto_symbols_with_diagnostics():
                 proxy=CryptoPublicConfig.PROXY,
             )
             _load_native_markets_with_retry(exchange)
+            allowed_quotes = ("USDT", "USDC") if exchange_id in {"hyperliquid", "aster", "rota"} else ("USDT",)
             for symbol, info in exchange.markets.items():
                 is_target = bool(info.get("spot")) if market_type == "spot" else bool(info.get("swap"))
                 quote = _clean_symbol(info.get("quote"))
                 base = _clean_symbol(info.get("base"))
-                if not info.get("active") or not is_target or quote != "USDT" or not base:
+                if not info.get("active") or not is_target or quote not in allowed_quotes or not base:
                     continue
                 normalized_symbol = normalize_crypto_symbol(symbol)
                 instrument_id = _clean_text(info.get("id") or symbol)
@@ -311,7 +312,7 @@ def fetch_crypto_symbols_with_diagnostics():
                         normalized_symbol,
                         _clean_text(info.get("displayName") or info.get("name") or base),
                         exchange_id,
-                        "USDT",
+                        quote,
                         market_type,
                         instrument_id,
                         _clean_symbol(info.get("settle") or quote),
@@ -397,7 +398,12 @@ def fetch_crypto_symbols_with_diagnostics():
 
     rows: List[SymbolMasterRow] = []
     contexts = []
-    work = [(exchange_id, market_type) for exchange_id in PUBLIC_KLINE_EXCHANGE_IDS for market_type in ("spot", "swap")]
+    swap_only_venues = {"hyperliquid", "aster", "rota"}
+    work = [
+        (exchange_id, market_type)
+        for exchange_id in PUBLIC_KLINE_EXCHANGE_IDS
+        for market_type in (("swap",) if exchange_id in swap_only_venues else ("spot", "swap"))
+    ]
     worker_count = min(6, len(work))
     with ThreadPoolExecutor(max_workers=worker_count, thread_name_prefix="symbol-catalog") as executor:
         futures = {
@@ -846,10 +852,82 @@ def fetch_moex_symbols() -> List[SymbolMasterRow]:
     return _unique_rows(rows)
 
 
+def fetch_bist_symbols() -> List[SymbolMasterRow]:
+    """Fetch all Borsa Istanbul (BIST) equities from TradingView Turkey scanner."""
+    fallback = [
+        ("THYAO", "Turk Hava Yollari"),
+        ("GARAN", "Turkiye Garanti Bankasi"),
+        ("AKBNK", "Akbank"),
+        ("ISCTR", "Turkiye Is Bankasi"),
+        ("YKBNK", "Yapi ve Kredi Bankasi"),
+        ("KCHOL", "Koc Holding"),
+        ("SAHOL", "Sabanci Holding"),
+        ("TUPRS", "Tupras"),
+        ("ASELS", "Aselsan"),
+        ("BIMAS", "BIM Birlesik Magazalar"),
+        ("EREGL", "Eregli Demir ve Celik"),
+        ("SISE", "Turkiye Sise ve Cam"),
+        ("TCELL", "Turkcell"),
+        ("TTKOM", "Turk Telekom"),
+        ("FROTO", "Ford Otosan"),
+        ("TOASO", "Tofas Oto Fabrika"),
+        ("ARCLK", "Arcelik"),
+        ("PETKM", "Petkim"),
+        ("SASA", "SASA Polyester"),
+        ("HEKTS", "Hektas"),
+        ("ENKAI", "Enka Insaat"),
+        ("PGSUS", "Pegasus"),
+        ("TAVHL", "TAV Havalimanlari"),
+        ("KOZAL", "Koza Altin"),
+        ("MGROS", "Migros Ticaret"),
+        ("SOKM", "Sok Marketler"),
+        ("ASTOR", "Astor Enerji"),
+        ("KONTR", "Kontrolmatik"),
+        ("GUBRF", "Gubre Fabrikalari"),
+        ("EKGYO", "Emlak Konut GYO"),
+    ]
+    rows: List[SymbolMasterRow] = []
+    try:
+        resp = requests.post(
+            "https://scanner.tradingview.com/turkey/scan",
+            json={
+                "filter": [{"left": "exchange", "operation": "equal", "right": "BIST"}],
+                "columns": ["name", "description", "type"],
+                "sort": {"sortBy": "market_cap_basic", "sortOrder": "desc"},
+                "range": [0, 1200],
+            },
+            timeout=20,
+            headers={"User-Agent": "NovaTrade/1.0"},
+        )
+        resp.raise_for_status()
+        for item in (resp.json() or {}).get("data") or []:
+            cols = item.get("d") or []
+            sym = _clean_symbol(cols[0] if len(cols) > 0 else "")
+            name = _clean_text(cols[1] if len(cols) > 1 else "") or sym
+            asset_kind = str(cols[2] if len(cols) > 2 else "stock").strip().lower()
+            if sym and name:
+                rows.append(
+                    SymbolMasterRow(
+                        "BIST",
+                        sym,
+                        name,
+                        "BIST",
+                        "TRY",
+                        asset_class="etf" if asset_kind in ("fund", "etf") else "equity",
+                    )
+                )
+    except Exception as e:
+        logger.warning("bist symbol source unavailable, using static fallback: %s", e)
+    if not rows:
+        rows = [SymbolMasterRow("BIST", sym, name, "BIST", "TRY") for sym, name in fallback]
+    return _unique_rows(rows)
+
+
 FETCHERS = {
     "CNStock": fetch_cn_stock_symbols,
     "HKStock": fetch_hk_stock_symbols,
     "USStock": fetch_us_stock_symbols,
+    "BIST": fetch_bist_symbols,
     "Crypto": fetch_crypto_symbols,
     "Forex": fetch_forex_symbols,
     "Futures": fetch_futures_symbols,

@@ -19,11 +19,22 @@ ALERT_MESSAGES: Dict[str, Dict[str, str]] = {
         "pnl_below": "Loss alert: {symbol} P&L {pnl_percent:.1f}% has hit {threshold:.1f}% stop-loss",
         "alert_title": "Price/P&L Alert",
     },
+    "tr-TR": {
+        "price_above": "Fiyat uyarısı: {symbol} güncel fiyatı ${current_price:.4f}, ${threshold:.4f} seviyesini aştı",
+        "price_below": "Fiyat uyarısı: {symbol} güncel fiyatı ${current_price:.4f}, ${threshold:.4f} seviyesinin altına düştü",
+        "pnl_above": "Kâr uyarısı: {symbol} K/Z oranı %{pnl_percent:.1f} ile %{threshold:.1f} hedefine ulaştı",
+        "pnl_below": "Zarar uyarısı: {symbol} K/Z oranı %{pnl_percent:.1f} ile %{threshold:.1f} zarar durdur seviyesine ulaştı",
+        "alert_title": "Fiyat/K-Z Uyarısı",
+    },
 }
 
 
 def normalize_language(language: str = "en-US") -> str:
-    return "zh-CN" if language and str(language).startswith("zh") else "en-US"
+    if language and str(language).startswith("zh"):
+        return "zh-CN"
+    if language and str(language).startswith("tr"):
+        return "tr-TR"
+    return "en-US"
 
 
 def get_alert_message(alert_type: str, language: str = "en-US", **kwargs: Any) -> str:

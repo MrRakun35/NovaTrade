@@ -48,7 +48,7 @@ class MetaConfig(type):
 
     @property
     def ADMIN_USER(cls):
-        return os.getenv('ADMIN_USER', 'quantdinger')
+        return os.getenv('ADMIN_USER', 'NovaTrade')
 
     @property
     def ADMIN_PASSWORD(cls):

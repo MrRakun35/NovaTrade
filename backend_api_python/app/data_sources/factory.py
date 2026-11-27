@@ -64,6 +64,12 @@ _MARKET_ALIASES: Dict[str, str] = {
     "hk": "HKStock",
     "hongkong": "HKStock",
     "futures": "Futures",
+    "bist": "BIST",
+    "trstock": "BIST",
+    "tr_stock": "BIST",
+    "turkey": "BIST",
+    "istanbul": "BIST",
+    "xu100": "BIST",
     "moex": "MOEX",
     "rustock": "MOEX",
     "rustocks": "MOEX",
@@ -84,7 +90,7 @@ class DataSourceFactory:
     _noise_interval_sec = _env_positive_int("LOG_DEDUPE_INTERVAL_SEC", 60)
     
     # Markets that pass through normalize_market unchanged.
-    _CANONICAL_MARKETS = ("Crypto", "Forex", "Futures", "USStock", "CNStock", "HKStock", "MOEX")
+    _CANONICAL_MARKETS = ("Crypto", "Forex", "Futures", "USStock", "CNStock", "HKStock", "BIST", "MOEX")
 
     @classmethod
     def _log_limited(cls, level: str, key: str, message: str, *args: Any) -> None:
@@ -162,7 +168,23 @@ class DataSourceFactory:
         In the localized Python backend we primarily use `get_source("Crypto")`.
         """
         key = (name or "").strip().lower()
-        if key in ("crypto", "binance", "okx", "bybit", "bitget", "gate", "htx", "huobi"):
+        if key in (
+            "crypto",
+            "binance",
+            "okx",
+            "bybit",
+            "bitget",
+            "gate",
+            "htx",
+            "huobi",
+            "hyperliquid",
+            "aster",
+            "asterdex",
+            "aster_dex",
+            "rota",
+            "orderly",
+            "rota_dex",
+        ):
             return cls.get_source("Crypto")
         if key in ("futures",):
             return cls.get_source("Futures")
@@ -170,6 +192,8 @@ class DataSourceFactory:
             return cls.get_source("Forex")
         if key in ("usstock", "us_stocks", "stock", "stocks", "ibkr", "alpaca"):
             return cls.get_source("USStock")
+        if key in ("bist", "trstock", "tr_stock", "turkey", "istanbul"):
+            return cls.get_source("BIST")
         # Unknown alias — log and default to Crypto (legacy behavior). Callers
         # should migrate to the explicit `get_source(market)` API.
         logger.warning(
@@ -192,6 +216,9 @@ class DataSourceFactory:
         elif market == 'HKStock':
             from app.data_sources.hk_stock import HKStockDataSource
             return HKStockDataSource()
+        elif market == 'BIST':
+            from app.data_sources.bist import BISTDataSource
+            return BISTDataSource()
         elif market == 'USStock':
             from app.data_sources.us_stock import USStockDataSource
             return USStockDataSource()

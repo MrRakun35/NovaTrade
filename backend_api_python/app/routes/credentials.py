@@ -144,15 +144,19 @@ CRYPTO_EXCHANGES = sorted(supported_crypto_exchange_ids(include_aliases=True))
 
 
 def _crypto_credential_config(data: dict, exchange_id: str) -> dict:
+    from app.services.live_trading.capabilities import canonical_exchange_id
+    canonical_ex = canonical_exchange_id(exchange_id)
     api_key = (data.get('api_key') or data.get('apiKey') or '').strip()
     secret_key = (data.get('secret_key') or data.get('secretKey') or '').strip()
     if not api_key or not secret_key:
         raise ValueError('MISSING_EXCHANGE_API_CREDENTIALS')
-    environment = exchange_trading_environment(data, exchange_id)
+    environment = exchange_trading_environment(data, canonical_ex)
     market_scope = exchange_market_scope(data)
-    validate_exchange_environment(exchange_id, environment, market_scope)
+    if canonical_ex in {'hyperliquid', 'aster', 'rota'}:
+        market_scope = 'swap'
+    validate_exchange_environment(canonical_ex, environment, market_scope)
     config = {
-        'exchange_id': exchange_id,
+        'exchange_id': canonical_ex,
         'api_key': api_key,
         'secret_key': secret_key,
         'passphrase': (data.get('passphrase') or '').strip(),
@@ -160,7 +164,7 @@ def _crypto_credential_config(data: dict, exchange_id: str) -> dict:
         'market_scope': market_scope,
         'enable_demo_trading': environment != 'live',
     }
-    if exchange_id == 'bitget':
+    if canonical_ex == 'bitget':
         requested_mode = str(
             data.get('bitget_account_mode') or data.get('bitgetAccountMode') or 'auto'
         ).strip().lower()
@@ -172,7 +176,11 @@ def _crypto_credential_config(data: dict, exchange_id: str) -> dict:
 
 def _probe_crypto_credential(config: dict) -> list[str]:
     scope = exchange_market_scope(config)
-    markets = ['spot', 'swap'] if scope == 'both' else [scope]
+    ex = str(config.get('exchange_id') or '').strip().lower()
+    if ex in {'hyperliquid', 'aster', 'rota'}:
+        markets = ['swap']
+    else:
+        markets = ['spot', 'swap'] if scope == 'both' else [scope]
     tested = []
     for market_type in markets:
         client = create_client(config, market_type=market_type)
@@ -364,7 +372,7 @@ def create_credential(data):
                 VALUES (%s, %s, %s, %s, %s, NOW(), NOW())
                 RETURNING id
                 """,
-                (user_id, name, exchange_id, hint, stored_blob)
+                (user_id, name, config.get('exchange_id') or exchange_id, hint, stored_blob)
             )
             row = cur.fetchone()
             new_id = (row or {}).get('id')

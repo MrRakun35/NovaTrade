@@ -27,7 +27,7 @@ from app.services.live_trading.symbols import to_bybit_symbol
 
 
 class BybitClient(BaseRestClient):
-    _DEFAULT_BROKER_REFERER = "Ri001020"
+    _DEFAULT_BROKER_REFERER = ""
 
     def __init__(
         self,

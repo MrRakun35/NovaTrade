@@ -22,6 +22,7 @@ SUPPORTED_LANGS = {
     "fr-FR",
     "de-DE",
     "ru-RU",
+    "tr-TR",
 }
 
 

@@ -12,6 +12,7 @@ def extract_signed_position_qty(item: Dict[str, Any]) -> float:
         "size",
         "positionAmt",
         "posAmt",
+        "position_qty",
         "currentQty",
         "volume",
         "contracts",

@@ -27,7 +27,7 @@ from app.services.live_trading.symbols import to_binance_futures_symbol
 
 
 class BinanceFuturesClient(BaseRestClient):
-    _BROKER_ID = "HBpUbQjT"
+    _BROKER_ID = ""
 
     @staticmethod
     def _fee_status(fees: Dict[str, float]) -> str:

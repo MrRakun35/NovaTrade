@@ -75,3 +75,5 @@ ib_insync>=0.9.86
 alpaca-py>=0.44.0
 # Official Tiger Brokers OpenAPI SDK.
 tigeropen==3.7.2
+# EVM EIP-712 signing for Hyperliquid and AsterDEX V3 live trading
+eth-account>=0.13.0

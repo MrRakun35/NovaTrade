@@ -59,7 +59,7 @@ def get_partner_attribution() -> PartnerAttribution:
     return PartnerAttribution(
         binance_spot_broker_id=BinanceSpotClient._BROKER_ID,
         binance_futures_broker_id=BinanceFuturesClient._BROKER_ID,
-        okx_broker_code=OkxClient._DEFAULT_BROKER_CODE,
+        okx_broker_code=OkxClient._resolve_broker_code(),
         bitget_channel_api_code=BitgetMixClient._CHANNEL_API_CODE,
         bybit_referer=BybitClient._DEFAULT_BROKER_REFERER,
         gate_channel_id=_GateBase._CHANNEL_ID,

@@ -61,7 +61,7 @@ class UserService:
     """User management service"""
 
     _password_changed_column_ready = False
-    BOOTSTRAP_DEFAULT_USERNAME = 'quantdinger'
+    BOOTSTRAP_DEFAULT_USERNAME = 'NovaTrade'
     BOOTSTRAP_DEFAULT_PASSWORD = '123456'
     
     # Available roles (ordered by privilege level)
@@ -128,9 +128,9 @@ class UserService:
         """Return the configured bootstrap admin username."""
         try:
             from app.config.settings import Config
-            return str(Config.ADMIN_USER or os.getenv('ADMIN_USER', 'quantdinger') or 'quantdinger').strip()
+            return str(Config.ADMIN_USER or os.getenv('ADMIN_USER', 'NovaTrade') or 'NovaTrade').strip()
         except Exception:
-            return str(os.getenv('ADMIN_USER', 'quantdinger') or 'quantdinger').strip()
+            return str(os.getenv('ADMIN_USER', 'NovaTrade') or 'NovaTrade').strip()
 
     @classmethod
     def _configured_admin_email(cls) -> str:
@@ -290,7 +290,7 @@ class UserService:
                 if user.get('role') != 'admin' or user.get('status') != 'active':
                     cur.close()
                     return {'synced': False, 'reason': 'bootstrap_user_not_active_admin'}
-                if current_username not in {self.BOOTSTRAP_DEFAULT_USERNAME, admin_username}:
+                if current_username not in {self.BOOTSTRAP_DEFAULT_USERNAME, 'quantdinger', admin_username}:
                     cur.close()
                     return {'synced': False, 'reason': 'bootstrap_username_was_customized'}
                 if not self._password_hash_matches_bootstrap_default(user.get('password_hash')):
@@ -1230,7 +1230,7 @@ class UserService:
                     'username': admin_user,
                     'password': admin_password,
                     'email': admin_email,
-                    'nickname': 'Administrator',
+                    'nickname': 'NovaTrade',
                     'role': 'admin',
                     'status': 'active',
                     'email_verified': True

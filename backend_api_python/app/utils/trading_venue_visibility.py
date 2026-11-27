@@ -17,6 +17,9 @@ TRADING_VENUE_IDS = (
     "bitget",
     "gate",
     "htx",
+    "hyperliquid",
+    "aster",
+    "rota",
 )
 
 _ALIASES = {
@@ -25,6 +28,10 @@ _ALIASES = {
     "gateio": "gate",
     "gate.io": "gate",
     "huobi": "htx",
+    "asterdex": "aster",
+    "aster_dex": "aster",
+    "orderly": "rota",
+    "rota_dex": "rota",
 }
 
 

@@ -137,9 +137,13 @@ def _symbol_from_position_item(item: Dict[str, Any]) -> str:
     ).strip()
     if not sym_raw:
         return ""
+    if sym_raw.upper().startswith("PERP_"):
+        sym_raw = sym_raw[5:]
     hb = sym_raw.replace("-SWAP", "").replace("_", "/").replace("-", "/")
     if hb.endswith("USDT") and "/" not in hb and len(hb) > 4:
         hb = f"{hb[:-4]}/USDT"
+    elif hb.endswith("USDC") and "/" not in hb and len(hb) > 4:
+        hb = f"{hb[:-4]}/USDC"
     return normalize_strategy_symbol(hb) or hb
 
 
@@ -166,6 +170,7 @@ def _parse_swap_position_items(items: List[Dict[str, Any]], *, market_type: str 
                 or item.get("avgPrice")
                 or item.get("entry_price")
                 or item.get("entryPrice")
+                or item.get("average_open_price")
                 or item.get("openPriceAvg")
                 or item.get("avgEntryPrice")
                 or 0.0
@@ -208,6 +213,9 @@ def _fetch_swap_positions_snapshot(client: Any, exchange_id: str, errors: List[s
         from app.services.live_trading.gate import GateUsdtFuturesClient
         from app.services.live_trading.htx import HtxClient
         from app.services.live_trading.okx import OkxClient
+        from app.services.live_trading.hyperliquid import HyperliquidClient
+        from app.services.live_trading.aster import AsterClient
+        from app.services.live_trading.rota import RotaOrderlyClient
 
         if isinstance(client, OkxClient):
             resp = client.get_positions(inst_type="SWAP") or {}
@@ -261,6 +269,12 @@ def _fetch_swap_positions_snapshot(client: Any, exchange_id: str, errors: List[s
                     leg['size'] = float(leg.get('size') or 0) * multiplier
                     parsed.append(leg)
             return parsed
+        if isinstance(client, AsterClient):
+            rows = client.get_positions() or []
+            return _parse_binance_futures_positions(rows if isinstance(rows, list) else [])
+        if isinstance(client, (HyperliquidClient, RotaOrderlyClient)):
+            rows = client.get_positions() or []
+            return _parse_swap_position_items(rows if isinstance(rows, list) else [], market_type="swap")
         if hasattr(client, "get_positions"):
             resp = client.get_positions() or {}
             if isinstance(resp, list):
@@ -275,12 +289,64 @@ def _fetch_swap_positions_snapshot(client: Any, exchange_id: str, errors: List[s
     return []
 
 
+def _parse_dex_open_orders(rows: List[Dict[str, Any]], *, exchange_id: str) -> List[Dict[str, Any]]:
+    out: List[Dict[str, Any]] = []
+    for o in rows or []:
+        if not isinstance(o, dict):
+            continue
+        if exchange_id == "hyperliquid":
+            coin = str(o.get("coin") or "").strip().upper()
+            if not coin:
+                continue
+            sym = f"{coin}/USDC"
+            side = "buy" if str(o.get("side") or "").upper() in ("B", "BUY") else "sell"
+            oid = str(o.get("oid") or "")
+            px = float(o.get("limitPx") or 0.0)
+            sz = float(o.get("origSz") or o.get("sz") or 0.0)
+            filled = max(0.0, sz - float(o.get("sz") or sz))
+            order_type = "limit"
+            status = "open"
+            inst_id = coin
+        elif exchange_id == "rota":
+            raw_sym = str(o.get("symbol") or "").strip()
+            sym = _symbol_from_position_item({"symbol": raw_sym})
+            if not sym:
+                continue
+            side = str(o.get("side") or "").lower()
+            oid = str(o.get("order_id") or o.get("client_order_id") or "")
+            px = float(o.get("price") or o.get("average_executed_price") or 0.0)
+            sz = float(o.get("quantity") or 0.0)
+            filled = float(o.get("executed") or 0.0)
+            order_type = str(o.get("type") or "LIMIT").lower()
+            status = str(o.get("status") or "NEW")
+            inst_id = raw_sym
+        else:
+            continue
+        out.append(
+            {
+                "symbol": sym,
+                "side": side,
+                "market_type": "swap",
+                "order_type": order_type,
+                "price": px,
+                "amount": sz,
+                "filled": filled,
+                "exchange_order_id": oid,
+                "status": status,
+                "inst_id": inst_id,
+            }
+        )
+    return out
+
+
 def _fetch_multi_crypto_snapshot(
     exchange_config: Dict[str, Any],
     exchange_id: str,
     errors: List[str],
 ) -> Tuple[List[Dict], List[Dict], List[Dict]]:
-    ex = str(exchange_id or "").strip().lower()
+    from app.services.live_trading.capabilities import canonical_exchange_id
+
+    ex = canonical_exchange_id(exchange_id or "")
     swap_pos: List[Dict[str, Any]] = []
     spot_pos: List[Dict[str, Any]] = []
     orders: List[Dict[str, Any]] = []
@@ -291,6 +357,18 @@ def _fetch_multi_crypto_snapshot(
         swap_pos = _fetch_swap_positions_snapshot(swap_client, ex, errors)
     except Exception as e:
         _append_snapshot_error(errors, e, context=f"{ex.upper()} 合约连接")
+
+    if ex in ("hyperliquid", "aster", "rota"):
+        if swap_client is not None:
+            try:
+                raw_orders = swap_client.get_open_orders() or []
+                if ex == "aster":
+                    orders.extend(_parse_binance_orders(raw_orders if isinstance(raw_orders, list) else [], market_type="swap"))
+                else:
+                    orders.extend(_parse_dex_open_orders(raw_orders if isinstance(raw_orders, list) else [], exchange_id=ex))
+            except Exception as e:
+                _append_snapshot_error(errors, e, context=f"{ex.upper()} 合约挂单")
+        return swap_pos, spot_pos, orders
 
     spot_client = None
     try:

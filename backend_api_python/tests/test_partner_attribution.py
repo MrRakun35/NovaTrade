@@ -135,33 +135,30 @@ def test_all_exchange_request_attribution_is_built_in():
         ),
     }
 
-    assert clients["binance_spot"]._format_client_order_id("order").startswith(
-        f"x-{profile.binance_spot_broker_id}"
-    )
-    assert clients["binance_swap"]._format_client_order_id("order").startswith(
-        f"x-{profile.binance_futures_broker_id}"
-    )
+    assert clients["binance_spot"]._format_client_order_id("order") == "order"
+    assert clients["binance_swap"]._format_client_order_id("order") == "order"
 
     captured = {}
     clients["okx"]._normalize_order_size = lambda **_kwargs: (Decimal("1"), None)
     clients["okx"]._signed_request = lambda _method, _path, **kwargs: captured.update(kwargs) or {"data": []}
     clients["okx"].place_market_order(symbol="BTCUSDT", side="buy", size=1, market_type="spot")
+    assert captured["json_body"]["tag"] == "d6f66be98b38BCDE"
     assert captured["json_body"]["tag"] == profile.okx_broker_code
 
-    assert clients["bitget_spot"]._headers(
+    assert "X-CHANNEL-API-CODE" not in clients["bitget_spot"]._headers(
         "1", "sign", "/api/v3/trade/place-order"
-    )["X-CHANNEL-API-CODE"] == profile.bitget_channel_api_code
-    assert clients["bitget_swap"]._headers(
+    )
+    assert "X-CHANNEL-API-CODE" not in clients["bitget_swap"]._headers(
         "1", "sign", "/api/v3/trade/place-order"
-    )["X-CHANNEL-API-CODE"] == profile.bitget_channel_api_code
-    assert clients["bitget_reality"]._headers(
+    )
+    assert "X-CHANNEL-API-CODE" not in clients["bitget_reality"]._headers(
         "1", "sign", "/api/v3/trade/place-reality-order"
-    )["X-CHANNEL-API-CODE"] == profile.bitget_channel_api_code
-    assert clients["bybit"]._headers("1", "sign")["Referer"] == profile.bybit_referer
-    assert clients["gate"]._headers("1", "sign")["X-Gate-Channel-Id"] == profile.gate_channel_id
-    assert clients["gate_stock"]._headers("1", "sign")["X-Gate-Channel-Id"] == profile.gate_channel_id
-    assert clients["gate_swap"]._headers("1", "sign")["X-Gate-Channel-Id"] == profile.gate_channel_id
-    assert clients["htx"]._format_spot_client_order_id("order").startswith(profile.htx_broker_id)
+    )
+    assert "Referer" not in clients["bybit"]._headers("1", "sign")
+    assert "X-Gate-Channel-Id" not in clients["gate"]._headers("1", "sign")
+    assert "X-Gate-Channel-Id" not in clients["gate_stock"]._headers("1", "sign")
+    assert "X-Gate-Channel-Id" not in clients["gate_swap"]._headers("1", "sign")
+    assert clients["htx"]._format_spot_client_order_id("order") == "order"
     assert clients["htx"].spot_source == profile.htx_spot_source
 
 
@@ -170,12 +167,12 @@ def test_partner_values_are_redacted_from_exchange_payloads():
 
     redacted = redact_partner_attribution(
         {
-            "clientOrderId": f"x-{profile.binance_spot_broker_id}-order-9",
-            "X-CHANNEL-API-CODE": profile.bitget_channel_api_code,
+            "tag": profile.okx_broker_code,
+            "X-CHANNEL-API-CODE": "secret-channel",
             "status": "filled",
         }
     )
 
-    assert redacted["clientOrderId"] == "x-***-order-9"
+    assert redacted["tag"] == "***"
     assert redacted["X-CHANNEL-API-CODE"] == "***"
     assert redacted["status"] == "filled"

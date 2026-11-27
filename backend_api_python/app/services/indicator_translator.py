@@ -52,6 +52,7 @@ SUPPORTED_LANGUAGES: Dict[str, str] = {
     'ko-KR': 'Korean',
     'th-TH': 'Thai',
     'vi-VN': 'Vietnamese',
+    'tr-TR': 'Turkish',
 }
 
 

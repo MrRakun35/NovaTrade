@@ -7,9 +7,30 @@ from app.services.market.assets import AssetResolutionError, get_asset_capabilit
 from app.utils.db import get_db_connection
 
 VALID_MARKETS = frozenset({
-    "Crypto", "USStock", "CNStock", "HKStock", "Forex", "Futures", "MOEX",
+    "Crypto", "USStock", "CNStock", "HKStock", "BIST", "Forex", "Futures", "MOEX",
 })
 CN_A_SHARE_PATTERN = re.compile(r"^\d{6}$")
+
+BIST30_SYMBOLS: tuple[str, ...] = (
+    "AKBNK", "ALARK", "ASELS", "ASTOR", "BIMAS", "BRSAN", "DOAS", "EKGYO",
+    "ENKAI", "EREGL", "FROTO", "GARAN", "GUBRF", "HEKTS", "ISCTR", "KCHOL",
+    "KONTR", "KOZAL", "KRDMD", "MGROS", "ODAS", "OYAKC", "PETKM", "PGSUS",
+    "SAHOL", "SASA", "SISE", "TCELL", "THYAO", "TOASO", "TTKOM", "TUPRS",
+    "ULKER", "YKBNK",
+)
+
+BIST100_SYMBOLS: tuple[str, ...] = (
+    *BIST30_SYMBOLS,
+    "AEFES", "AGHOL", "AKCNS", "AKFGY", "AKFYE", "AKSA", "AKSEN", "ALFAS",
+    "ANSGR", "ARCLK", "ARDYZ", "BERA", "BFREN", "BIENY", "BOBET", "BRYAT",
+    "BTCIM", "CANTE", "CCOLA", "CIMSA", "CWENE", "ECILC", "ECZYT", "EGEEN",
+    "ENERY", "ENJSA", "EUPWR", "EUREN", "GENIL", "GESAN", "GOLTS", "GWIND",
+    "HALKB", "HTTBT", "IPEKE", "ISGYO", "ISMEN", "IZENR", "KAYSE", "KCAER",
+    "KLKIM", "KLSER", "KONYA", "KOZAA", "MAVI", "MIATK", "MPARK", "OTKAR",
+    "PAPIL", "QUAGR", "REEDR", "RGYAS", "SDTTR", "SKBNK", "SMRTG", "SOKM",
+    "TABGD", "TAVHL", "TKFEN", "TMSN", "TSKB", "TTRAK", "TUKAS", "TURSG",
+    "VAKBN", "VESBE", "VESTL", "YEOTK", "YYLGD", "ZOREN",
+)
 
 
 def normalize_symbol(symbol: str) -> str:
@@ -50,15 +71,110 @@ def list_watchlist(user_id: int) -> list[dict]:
         rows = [dict(row) for row in (cur.fetchall() or [])]
         cur.close()
 
+    asset_ids = [int(row["asset_id"]) for row in rows if int(row.get("asset_id") or 0) > 0]
+    caps_by_asset: dict[int, dict[str, set]] = {}
+    if asset_ids:
+        with get_db_connection() as db:
+            cur = db.cursor()
+            placeholders = ",".join("?" for _ in asset_ids)
+            cur.execute(
+                f"""
+                SELECT asset_id, exchange AS exchange_id, market_type
+                FROM qd_market_symbols
+                WHERE asset_id IN ({placeholders}) AND is_active = 1
+                """,
+                tuple(asset_ids),
+            )
+            for sym_row in cur.fetchall() or []:
+                aid = int(sym_row.get("asset_id") or 0)
+                bucket = caps_by_asset.setdefault(aid, {"market_types": set(), "exchange_ids": set(), "count": 0})
+                mt = str(sym_row.get("market_type") or "").strip().lower()
+                ex = str(sym_row.get("exchange_id") or "").strip().lower()
+                if mt:
+                    bucket["market_types"].add(mt)
+                if ex:
+                    bucket["exchange_ids"].add(ex)
+                bucket["count"] += 1
+            cur.close()
+
     for row in rows:
-        try:
-            capabilities = get_asset_capabilities(int(row.get("asset_id") or 0))
-        except AssetResolutionError:
-            capabilities = {"market_types": [], "exchange_ids": [], "contexts": []}
-        row["market_types"] = capabilities.get("market_types") or []
-        row["exchange_ids"] = capabilities.get("exchange_ids") or []
-        row["product_count"] = len(capabilities.get("contexts") or [])
+        bucket = caps_by_asset.get(int(row.get("asset_id") or 0))
+        if bucket:
+            row["market_types"] = sorted(bucket["market_types"])
+            row["exchange_ids"] = sorted(bucket["exchange_ids"])
+            row["product_count"] = int(bucket["count"])
+        else:
+            row["market_types"] = []
+            row["exchange_ids"] = []
+            row["product_count"] = 0
     return rows
+
+
+def add_bist_group_to_watchlist(user_id: int, group: str) -> dict:
+    """Bulk-add BIST 30, BIST 100, or all active BIST symbols to a user's watchlist."""
+    key = str(group or "").strip().lower()
+    if key not in {"bist30", "bist100", "all"}:
+        raise ValueError("market.invalidBistGroup")
+
+    with get_db_connection() as db:
+        cur = db.cursor()
+        cur.execute(
+            """
+            SELECT id AS asset_id, UPPER(symbol) AS symbol
+            FROM qd_market_assets
+            WHERE market = 'BIST' AND is_active = 1
+            ORDER BY symbol ASC, id ASC
+            """
+        )
+        all_rows = [dict(r) for r in (cur.fetchall() or [])]
+
+        by_symbol = {str(r["symbol"]): int(r["asset_id"]) for r in all_rows if r.get("symbol")}
+        if key == "bist30":
+            target_limit = 30
+            preferred = BIST30_SYMBOLS
+        elif key == "bist100":
+            target_limit = 100
+            preferred = BIST100_SYMBOLS
+        else:
+            target_limit = len(all_rows)
+            preferred = ()
+
+        selected: list[tuple[int, str]] = []
+        seen_ids: set[int] = set()
+        for sym in preferred:
+            aid = by_symbol.get(sym)
+            if aid and aid not in seen_ids:
+                selected.append((aid, sym))
+                seen_ids.add(aid)
+                if len(selected) >= target_limit:
+                    break
+        if len(selected) < target_limit:
+            for r in all_rows:
+                aid = int(r["asset_id"])
+                sym = str(r["symbol"])
+                if aid not in seen_ids:
+                    selected.append((aid, sym))
+                    seen_ids.add(aid)
+                    if len(selected) >= target_limit:
+                        break
+
+        for aid, _sym in selected:
+            cur.execute(
+                """
+                INSERT INTO qd_watchlist (user_id, asset_id, created_at, updated_at)
+                VALUES (?, ?, NOW(), NOW())
+                ON CONFLICT (user_id, asset_id) DO UPDATE SET updated_at = NOW()
+                """,
+                (user_id, aid),
+            )
+        db.commit()
+        cur.close()
+
+    return {
+        "group": key,
+        "added": len(selected),
+        "symbols": [sym for _aid, sym in selected],
+    }
 
 
 def add_watchlist_item(

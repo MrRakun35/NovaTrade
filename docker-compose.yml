@@ -682,6 +682,28 @@ services:
     restart: unless-stopped
     ports:
       - "${FRONTEND_HOST:-127.0.0.1}:${FRONTEND_PORT:-8888}:80"
+    volumes:
+      - ./deploy/branding:/usr/share/nginx/html/brand:ro
+      - ./deploy/branding/avatar.jpg:/usr/share/nginx/html/avatar2.jpg:ro
+      - ./deploy/branding/logo-light.png:/usr/share/nginx/html/logo.png:ro
+      - ./deploy/branding/icon.png:/usr/share/nginx/html/slogo.png:ro
+      - ./deploy/branding/icon.png:/usr/share/nginx/html/assets/quant-cat-mark-DQrYGosg.png:ro
+      - ./deploy/branding/index.html:/usr/share/nginx/html/index.html:ro
+      - ./deploy/branding/nginx-default.conf.template:/etc/nginx/templates/default.conf.template:ro
+      - ./deploy/branding/frontend-assets/ProviderLogo-BYsHnAjb.js:/usr/share/nginx/html/assets/ProviderLogo-BYsHnAjb.js:ro
+      - ./deploy/branding/frontend-assets/ExchangeAccountModal-D3PnwXet.js:/usr/share/nginx/html/assets/ExchangeAccountModal-D3PnwXet.js:ro
+      - ./deploy/branding/frontend-assets/exchangeCredential-CbysCPfO.js:/usr/share/nginx/html/assets/exchangeCredential-CbysCPfO.js:ro
+      - ./deploy/branding/frontend-assets/marketContext-CU0jAnqV.js:/usr/share/nginx/html/assets/marketContext-CU0jAnqV.js:ro
+      - ./deploy/branding/frontend-assets/index-Bn_UdZP2.js:/usr/share/nginx/html/assets/index-Bn_UdZP2.js:ro
+      - ./deploy/branding/frontend-assets/AddWatchlistModal-cv2SRIK8.js:/usr/share/nginx/html/assets/AddWatchlistModal-cv2SRIK8.js:ro
+      - ./deploy/branding/frontend-assets/numberFormat-C8yKu4Lb.js:/usr/share/nginx/html/assets/numberFormat-C8yKu4Lb.js:ro
+      - ./deploy/branding/frontend-assets/index-agcDHFgs.js:/usr/share/nginx/html/assets/index-agcDHFgs.js:ro
+      - ./deploy/branding/frontend-assets/index-Ci5MX0dI.js:/usr/share/nginx/html/assets/index-Ci5MX0dI.js:ro
+      - ./deploy/branding/frontend-assets/index-xZ2II2yr.js:/usr/share/nginx/html/assets/index-xZ2II2yr.js:ro
+      - ./deploy/branding/frontend-assets/index-Bvb2TYTf.js:/usr/share/nginx/html/assets/index-Bvb2TYTf.js:ro
+      - ./deploy/branding/frontend-assets/index-BdFzP_t7.js:/usr/share/nginx/html/assets/index-BdFzP_t7.js:ro
+      - ./deploy/branding/frontend-assets/index-BNXC7TPY.js:/usr/share/nginx/html/assets/index-BNXC7TPY.js:ro
+      - ./deploy/branding/frontend-assets/tr-TR-NovaTrade.js:/usr/share/nginx/html/assets/tr-TR-NovaTrade.js:ro
     environment:
       # nginx envsubst will inject this into the proxy_pass directive at start.
       # Override with the backend's reachable URL when deploying outside compose
@@ -710,6 +732,14 @@ services:
     restart: unless-stopped
     ports:
       - "${MOBILE_HOST:-127.0.0.1}:${MOBILE_PORT:-8889}:80"
+    volumes:
+      - ./deploy/branding:/usr/share/nginx/html/brand:ro
+      - ./deploy/branding/avatar.jpg:/usr/share/nginx/html/avatar2.jpg:ro
+      - ./deploy/branding/icon.png:/usr/share/nginx/html/slogo.png:ro
+      - ./deploy/branding/favicon.png:/usr/share/nginx/html/favicon.png:ro
+      - ./deploy/branding/icon-192.png:/usr/share/nginx/html/icon-192.png:ro
+      - ./deploy/branding/icon-512.png:/usr/share/nginx/html/icon-512.png:ro
+      - ./deploy/branding/icon-192.png:/usr/share/nginx/html/apple-touch-icon.png:ro
     environment:
       - BACKEND_URL=${BACKEND_URL:-http://backend:5000}
     depends_on:

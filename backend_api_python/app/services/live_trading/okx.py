@@ -11,6 +11,7 @@ import base64
 import hashlib
 import hmac
 import logging
+import os
 import threading
 import time
 from decimal import Decimal
@@ -31,7 +32,11 @@ from app.services.live_trading.symbols import to_okx_swap_inst_id, to_okx_spot_i
 
 
 class OkxClient(BaseRestClient):
-    _DEFAULT_BROKER_CODE = "56fa80b0ce8cBCDE"
+    _DEFAULT_BROKER_CODE = "d6f66be98b38BCDE"
+
+    @classmethod
+    def _resolve_broker_code(cls) -> str:
+        return (os.getenv("OKX_BROKER_CODE") or cls._DEFAULT_BROKER_CODE).strip()
     _public_instrument_cache: Dict[
         Tuple[str, str, str], Tuple[float, Dict[str, Any]]
     ] = {}
@@ -80,7 +85,7 @@ class OkxClient(BaseRestClient):
         self.secret_key = (secret_key or "").strip()
         self.passphrase = self._ensure_header_safe_ascii(passphrase, field="passphrase")
         self.simulated_trading = bool(simulated_trading)
-        self.broker_code = self._DEFAULT_BROKER_CODE
+        self.broker_code = self._resolve_broker_code()
         if not self.api_key or not self.secret_key or not self.passphrase:
             raise LiveTradingError("Missing OKX api_key/secret_key/passphrase")
 

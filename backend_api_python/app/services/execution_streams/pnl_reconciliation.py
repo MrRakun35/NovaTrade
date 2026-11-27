@@ -8,7 +8,7 @@ from app.utils.db import get_db_connection
 from app.utils.logger import get_logger
 
 logger = get_logger(__name__)
-_CRYPTO_VENUES = {"binance", "okx", "bybit", "bitget", "gate", "htx"}
+_CRYPTO_VENUES = {"binance", "okx", "bybit", "bitget", "gate", "htx", "hyperliquid", "aster", "rota"}
 _DERIVATIVE_MARKETS = {"swap", "future", "futures", "perp", "perpetual"}
 
 

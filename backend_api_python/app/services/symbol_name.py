@@ -30,7 +30,7 @@ logger = get_logger(__name__)
 # Kept here as a local constant to avoid importing a routes module from a
 # service module (circular-import hazard).
 _CACHEABLE_MARKETS = frozenset({
-    'Crypto', 'USStock', 'CNStock', 'HKStock', 'Forex', 'Futures', 'MOEX',
+    'Crypto', 'USStock', 'CNStock', 'HKStock', 'BIST', 'Forex', 'Futures', 'MOEX',
 })
 
 

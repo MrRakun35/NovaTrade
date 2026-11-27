@@ -7,17 +7,21 @@ from typing import Dict, List
 
 
 BRAND_DEFAULTS = {
-    "app_name": "QuantDinger",
-    "copyright": "© 2025-2026 QuantDinger. All rights reserved.",
-    "contact_email": "support@quantdinger.com",
-    "contact_support_url": "https://t.me/quantdinger",
-    "contact_feature_request_url": "https://github.com/OpenByteInc/QuantDinger/issues",
-    "contact_live_chat_url": "https://t.me/quantdinger",
-    "social_github": "https://github.com/OpenByteInc/QuantDinger",
-    "social_x": "https://x.com/quantdinger_en",
-    "social_discord": "https://discord.com/invite/tyx5B6TChr",
-    "social_telegram": "https://t.me/quantdinger",
-    "social_youtube": "https://youtube.com/@quantdinger",
+    "app_name": "NovaTrade",
+    "copyright": "© 2025-2026 NovaTrade. All rights reserved.",
+    "logo_light": "/brand/logo-light.png?v=1",
+    "logo_dark": "/brand/logo-dark.png?v=1",
+    "logo_collapsed": "/brand/icon.png?v=1",
+    "favicon": "/brand/favicon.png?v=1",
+    "contact_email": "",
+    "contact_support_url": "",
+    "contact_feature_request_url": "",
+    "contact_live_chat_url": "",
+    "social_github": "https://github.com/MrRakun35/NovaTrade",
+    "social_x": "https://x.com/MrRakun35",
+    "social_discord": "",
+    "social_telegram": "https://t.me/algobotapp",
+    "social_youtube": "https://www.youtube.com/@mr_rakun35",
 }
 
 
@@ -33,10 +37,10 @@ def build_brand_config() -> Dict[str, object]:
         "app_name": brand_env("BRAND_APP_NAME", "app_name"),
         "copyright": brand_env("BRAND_COPYRIGHT", "copyright"),
         "logos": {
-            "light": brand_env("BRAND_LOGO_LIGHT_URL"),
-            "dark": brand_env("BRAND_LOGO_DARK_URL"),
-            "collapsed": brand_env("BRAND_LOGO_COLLAPSED_URL"),
-            "favicon": brand_env("BRAND_FAVICON_URL"),
+            "light": brand_env("BRAND_LOGO_LIGHT_URL", "logo_light"),
+            "dark": brand_env("BRAND_LOGO_DARK_URL", "logo_dark"),
+            "collapsed": brand_env("BRAND_LOGO_COLLAPSED_URL", "logo_collapsed"),
+            "favicon": brand_env("BRAND_FAVICON_URL", "favicon"),
         },
         "contact": {
             "email": brand_env("BRAND_CONTACT_EMAIL", "contact_email"),

@@ -17,6 +17,7 @@ logger = logging.getLogger(__name__)
 from app.services.live_trading.base import BaseRestClient, LiveTradingError
 from app.services.live_trading.binance import BinanceFuturesClient
 from app.services.live_trading.binance_spot import BinanceSpotClient
+from app.services.live_trading.capabilities import canonical_exchange_id
 from app.services.live_trading.okx import OkxClient
 from app.services.live_trading.bitget_compat import (
     BitgetCompatibleMixClient,
@@ -26,6 +27,9 @@ from app.services.live_trading.bitget_reality import BitgetRealityClient
 from app.services.live_trading.bybit import BybitClient
 from app.services.live_trading.gate import GateSpotClient, GateStockClient, GateUsdtFuturesClient
 from app.services.live_trading.htx import HtxClient
+from app.services.live_trading.hyperliquid import HyperliquidClient
+from app.services.live_trading.aster import AsterClient
+from app.services.live_trading.rota import RotaOrderlyClient
 from app.utils.trading_venue_visibility import is_trading_venue_enabled
 
 # Lazy import IBKR to avoid ImportError if ib_insync not installed
@@ -85,7 +89,7 @@ def exchange_trading_environment(cfg: Dict[str, Any], exchange_id: str = "") -> 
     """Return the canonical credential environment: live, demo, or testnet."""
     if not isinstance(cfg, dict):
         return "live"
-    ex = str(exchange_id or cfg.get("exchange_id") or cfg.get("exchangeId") or "").strip().lower()
+    ex = canonical_exchange_id(exchange_id or cfg.get("exchange_id") or cfg.get("exchangeId") or "")
     raw = str(cfg.get("environment") or cfg.get("network") or cfg.get("env") or "").strip().lower()
     if raw in ("live", "mainnet", "production", "prod", "real"):
         environment = "live"
@@ -140,7 +144,7 @@ def exchange_market_scope(cfg: Dict[str, Any]) -> str:
 
 
 def validate_exchange_environment(exchange_id: str, environment: str, market_scope: str = "both") -> None:
-    ex = str(exchange_id or "").strip().lower()
+    ex = canonical_exchange_id(exchange_id or "")
     env = str(environment or "live").strip().lower()
     scope = str(market_scope or "both").strip().lower()
     allowed = {
@@ -150,6 +154,9 @@ def validate_exchange_environment(exchange_id: str, environment: str, market_sco
         "bybit": {"live", "demo"},
         "gate": {"live", "testnet"},
         "htx": {"live"},
+        "hyperliquid": {"live", "testnet"},
+        "aster": {"live", "testnet"},
+        "rota": {"live", "testnet"},
         "alpaca": {"live", "demo"},
         "tiger": {"live", "demo"},
         "webull": {"live", "testnet"},
@@ -224,7 +231,7 @@ def _demo_enabled(cfg: Dict[str, Any]) -> bool:
 def create_client(exchange_config: Dict[str, Any], *, market_type: str = "swap") -> BaseRestClient:
     if not isinstance(exchange_config, dict):
         raise LiveTradingError("Invalid exchange_config")
-    exchange_id = _get(exchange_config, "exchange_id", "exchangeId").lower()
+    exchange_id = canonical_exchange_id(_get(exchange_config, "exchange_id", "exchangeId"))
     if not is_trading_venue_enabled(exchange_id):
         raise LiveTradingError("TRADING_VENUE_DISABLED")
     api_key = _get(exchange_config, "api_key", "apiKey")
@@ -348,6 +355,34 @@ def create_client(exchange_config: Dict[str, Any], *, market_type: str = "swap")
             futures_base_url=futures_url,
             market_type=mt,
             margin_mode=_get(exchange_config, "margin_mode", "marginMode") or "cross",
+        )
+    if exchange_id == "hyperliquid":
+        if mt != "swap":
+            raise LiveTradingError("CREDENTIAL_MARKET_SCOPE_MISMATCH")
+        return HyperliquidClient(
+            api_key=api_key,
+            secret_key=secret_key,
+            base_url=_get(exchange_config, "base_url", "baseUrl"),
+            testnet=True if is_demo else None,
+        )
+    if exchange_id == "aster":
+        if mt != "swap":
+            raise LiveTradingError("CREDENTIAL_MARKET_SCOPE_MISMATCH")
+        return AsterClient(
+            api_key=api_key,
+            secret_key=secret_key,
+            base_url=_get(exchange_config, "base_url", "baseUrl"),
+            testnet=True if is_demo else None,
+        )
+    if exchange_id == "rota":
+        if mt != "swap":
+            raise LiveTradingError("CREDENTIAL_MARKET_SCOPE_MISMATCH")
+        return RotaOrderlyClient(
+            api_key=api_key,
+            secret_key=secret_key,
+            account_id=passphrase,
+            base_url=_get(exchange_config, "base_url", "baseUrl"),
+            testnet=True if is_demo else None,
         )
 
     # Traditional brokers (IBKR for US stocks only)

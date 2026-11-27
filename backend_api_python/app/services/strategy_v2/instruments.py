@@ -15,6 +15,7 @@ _MARKETS = {
     "cnstock": "CNStock",
     "usstock": "USStock",
     "hkstock": "HKStock",
+    "bist": "BIST",
     "crypto": "Crypto",
     "forex": "Forex",
     "futures": "Futures",

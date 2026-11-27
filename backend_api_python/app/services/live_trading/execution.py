@@ -304,6 +304,36 @@ def place_order_from_signal(
             client_order_id=client_order_id,
         )
 
+    from app.services.live_trading.hyperliquid import HyperliquidClient
+    from app.services.live_trading.aster import AsterClient
+    from app.services.live_trading.rota import RotaOrderlyClient
+
+    if isinstance(client, HyperliquidClient):
+        return client.place_market_order(
+            symbol=symbol,
+            side=side,
+            size=qty,
+            reduce_only=reduce_only,
+            client_order_id=client_order_id,
+        )
+    if isinstance(client, AsterClient):
+        return client.place_market_order(
+            symbol=symbol,
+            side=side,
+            quantity=qty,
+            reduce_only=reduce_only,
+            position_side=pos_side,
+            client_order_id=client_order_id,
+        )
+    if isinstance(client, RotaOrderlyClient):
+        return client.place_market_order(
+            symbol=symbol,
+            side=side,
+            quantity=qty,
+            reduce_only=reduce_only,
+            client_order_id=client_order_id,
+        )
+
     # Check for IBKR client (lazy import to avoid circular dependency)
     global IBKRClient
     if IBKRClient is None:

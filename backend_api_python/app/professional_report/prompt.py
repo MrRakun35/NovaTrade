@@ -21,6 +21,7 @@ _LANGUAGE_RULES = {
     "th-TH": "All narrative text must be in Thai.",
     "vi-VN": "All narrative text must be in Vietnamese.",
     "ar-SA": "All narrative text must be in Arabic.",
+    "tr-TR": "All narrative text must be in Turkish.",
 }
 
 _MARKET_RULES = {

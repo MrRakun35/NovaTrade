@@ -1,0 +1,13 @@
+/* Hide Contact Us & Get Support blocks in the top-right settings drawer */
+.setting-drawer-support .support-grid {
+  display: none !important;
+}
+
+/* Use logo-dark.png cleanly on dark loading screen instead of old clip-path invert */
+.qd-loading-dark .brand-mark__base {
+  content: url('/brand/logo-dark.png');
+}
+
+.qd-loading-dark .brand-mark__dark-wordmark {
+  display: none !important;
+}

@@ -133,7 +133,7 @@ def test_binance_uses_current_algo_order_endpoint():
     assert all(call[1] == "/fapi/v1/algoOrder" for call in calls)
     assert all(call[2]["reduceOnly"] == "true" for call in calls)
     assert all(
-        call[2]["clientAlgoId"].startswith(f"x-{BinanceFuturesClient._BROKER_ID}")
+        call[2]["clientAlgoId"] and not call[2]["clientAlgoId"].startswith("x-")
         for call in calls
     )
     assert len({call[2]["clientAlgoId"] for call in calls}) == 2
@@ -167,9 +167,7 @@ def test_binance_trailing_protection_keeps_partner_attribution():
 
     assert len(result) == 1
     assert calls[0][2]["type"] == "TRAILING_STOP_MARKET"
-    assert calls[0][2]["clientAlgoId"].startswith(
-        f"x-{BinanceFuturesClient._BROKER_ID}"
-    )
+    assert calls[0][2]["clientAlgoId"] and not calls[0][2]["clientAlgoId"].startswith("x-")
 
 
 def test_binance_normalizes_native_protection_to_exchange_filters():

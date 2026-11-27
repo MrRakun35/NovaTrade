@@ -65,6 +65,7 @@ RUN set -eux; \
       python -m pip install --no-cache-dir --timeout 180 --retries 5 --upgrade "pip>=26.1.2,<27"; \
       pip install --no-cache-dir --prefer-binary --timeout 180 --no-deps -r requirements.lock; \
     fi; \
+    pip install --no-cache-dir --prefer-binary --timeout 180 "eth-account>=0.13.0"; \
     apt-get purge -y --auto-remove build-essential python3-dev libffi-dev libssl-dev; \
     rm -rf /var/lib/apt/lists/*
 

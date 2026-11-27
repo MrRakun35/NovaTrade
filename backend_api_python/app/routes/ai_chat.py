@@ -152,6 +152,7 @@ AGENT_RESPONSE_LANGUAGES = {
     "ko-kr": "Korean",
     "ru-ru": "Russian",
     "th-th": "Thai",
+    "tr-tr": "Turkish",
     "vi-vn": "Vietnamese",
     "zh-cn": "Simplified Chinese",
     "zh-tw": "Traditional Chinese",
@@ -1141,7 +1142,7 @@ def _append_symbol_candidate(candidates: list[dict], seen: set[str], row: dict, 
 
 
 def _local_symbol_rows_for_term(term: str, per_market_limit: int = 4) -> list[dict]:
-    markets = ("USStock", "HKStock", "CNStock", "Crypto", "Forex", "Futures")
+    markets = ("USStock", "HKStock", "BIST", "CNStock", "Crypto", "Forex", "Futures")
     rows: list[dict] = []
     for market in markets:
         try:
@@ -1348,7 +1349,7 @@ def _requested_symbol_candidates(message: str, limit: int = 6) -> list[dict]:
                     exact_rows.append(row)
             if not exact_rows:
                 continue
-            market_priority = {"USStock": 0, "HKStock": 1, "CNStock": 2, "Crypto": 3, "Forex": 4, "Futures": 5}
+            market_priority = {"USStock": 0, "HKStock": 1, "BIST": 2, "CNStock": 3, "Crypto": 4, "Forex": 5, "Futures": 6}
             row = sorted(exact_rows, key=lambda item: market_priority.get(str(item.get("market") or ""), 99))[0]
             positioned.append((match.start(1), serial, {
                 "market": row.get("market"),
@@ -3130,7 +3131,7 @@ def _build_system_prompt(language: str, context: dict, intent: str, has_image: b
     context_line = ", ".join(context_bits) or "no explicit selected symbol"
     image_line = "The user attached chart/K-line screenshots; analyze visible chart structure, indicators, labels and risk." if has_image else "No image is attached."
     base = (
-        "You are QuantDinger Copilot, a trading system assistant for open-source quant users. "
+        "You are NovaTrade Copilot, a trading system assistant for open-source quant users. "
         f"Reply in {lang_name}. Current intent={intent}; context: {context_line}. {image_line}\n"
         "Be practical and careful. Do not promise profit or invent unavailable live data. "
         "If the user asks to write strategy code, stay inside QuantDinger native workflows. "
@@ -4653,7 +4654,7 @@ def export_chat_report_pdf():
             or "report"
         ),
     ).strip("_")
-    filename = f"QuantDinger_{symbol or 'report'}_{_now_utc().strftime('%Y%m%d')}.pdf"
+    filename = f"NovaTrade_{symbol or 'report'}_{_now_utc().strftime('%Y%m%d')}.pdf"
     return Response(
         pdf_bytes,
         mimetype="application/pdf",

@@ -8,6 +8,8 @@ import time
 import urllib.parse
 from typing import Any, Dict, List, Tuple
 
+from app.services.settings.branding import brand_env
+
 
 _WEBHOOK_DIALECT_PATTERNS: Tuple[Tuple[str, Tuple[str, ...]], ...] = (
     ("feishu", (
@@ -47,11 +49,12 @@ def format_float(value: Any, *, max_decimals: int = 10) -> str:
 
 def build_webhook_text(payload: Dict[str, Any]) -> Tuple[str, str]:
     """Distill an internal signal payload into plain title/body text."""
+    app_name = brand_env("BRAND_APP_NAME", "app_name") or "NovaTrade"
     data = payload or {}
     explicit_title = str(data.get("title") or "").strip()
     explicit_msg = str(data.get("message") or "").strip()
     if explicit_title or explicit_msg:
-        return (explicit_title or "QuantDinger"), (explicit_msg or "")
+        return (explicit_title or app_name), (explicit_msg or "")
 
     strategy = data.get("strategy") or {}
     instrument = data.get("instrument") or {}
@@ -70,7 +73,7 @@ def build_webhook_text(payload: Dict[str, Any]) -> Tuple[str, str]:
         title_bits.append(symbol)
     if signal_type:
         title_bits.append(signal_type.upper())
-    title = " · ".join(title_bits) if title_bits else "QuantDinger Signal"
+    title = " · ".join(title_bits) if title_bits else f"{app_name} Signal"
 
     body_lines: List[str] = []
     if strategy_name:

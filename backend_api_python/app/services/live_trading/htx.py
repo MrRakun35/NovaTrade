@@ -29,7 +29,7 @@ logger = logging.getLogger(__name__)
 
 
 class HtxClient(BaseRestClient):
-    _BROKER_ID = "AA7b890547"
+    _BROKER_ID = ""
     _SPOT_SOURCE = "spot-api"
 
     def __init__(

@@ -84,6 +84,10 @@ def resolve_crypto_venue(
         ex = (CryptoPublicConfig.DEFAULT_EXCHANGE or "binance").strip().lower()
     if ex == "huobi":
         ex = "htx"
+    elif ex in {"asterdex", "aster_dex"}:
+        ex = "aster"
+    elif ex in {"orderly", "rota_dex"}:
+        ex = "rota"
     if ex not in PUBLIC_KLINE_EXCHANGE_IDS:
         ex = "binance"
 
@@ -122,6 +126,9 @@ class CryptoDataSource(BaseDataSource):
         "gate": 1000,
         "htx": 1000,
         "okx": 300,
+        "hyperliquid": 500,
+        "aster": 1000,
+        "rota": 500,
     }
 
     COMMON_QUOTES = ['USDT', 'USD', 'BTC', 'ETH', 'BUSD', 'USDC', 'BNB', 'EUR', 'GBP']

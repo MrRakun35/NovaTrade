@@ -20,7 +20,7 @@ logger = logging.getLogger(__name__)
 
 
 class BitgetSpotClient(BaseRestClient):
-    _CHANNEL_API_CODE = "qvz9x"
+    _CHANNEL_API_CODE = ""
 
     _CHANNEL_API_CODE_ORDER_PATHS = {
         "/api/v3/trade/place-order",

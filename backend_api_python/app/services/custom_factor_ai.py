@@ -13,7 +13,7 @@ logger = get_logger(__name__)
 FEATURE = "ai_code_gen"
 CATEGORIES = {"momentum", "trend", "volatility", "risk", "liquidity", "custom"}
 DIRECTIONS = {"neutral", "higher_is_bullish", "lower_is_bullish"}
-LANGUAGES = {"en-US", "zh-CN", "zh-TW", "ja-JP", "ko-KR", "de-DE", "fr-FR", "ru-RU", "ar-SA", "th-TH", "vi-VN"}
+LANGUAGES = {"en-US", "zh-CN", "zh-TW", "ja-JP", "ko-KR", "de-DE", "fr-FR", "ru-RU", "ar-SA", "th-TH", "vi-VN", "tr-TR"}
 
 
 class FactorGenerationError(Exception):

@@ -37,7 +37,7 @@ def _settlement_currency(symbol: str, product_type: str) -> str:
 
 
 class BitgetClassicMixClient(BaseRestClient):
-    _CHANNEL_API_CODE = "qvz9x"
+    _CHANNEL_API_CODE = ""
     _shared_contract_cache: Dict[
         Tuple[str, str, str], Tuple[float, Dict[str, Any]]
     ] = {}
