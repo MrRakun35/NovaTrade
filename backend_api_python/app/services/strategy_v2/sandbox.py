@@ -61,7 +61,7 @@ def live_sandbox_timeout_seconds() -> float:
 
 
 def _clean_worker_environment() -> dict[str, str]:
-    return {
+    env = {
         "LANG": "C.UTF-8",
         "LC_ALL": "C.UTF-8",
         "TZ": "UTC",
@@ -71,6 +71,9 @@ def _clean_worker_environment() -> dict[str, str]:
         "OMP_NUM_THREADS": "1",
         "MKL_NUM_THREADS": "1",
     }
+    if str(os.getenv("QD_SANDBOX_ALLOW_NO_LANDLOCK", "")).strip().lower() in {"1", "true", "yes", "on"}:
+        env["QD_SANDBOX_ALLOW_NO_LANDLOCK"] = "1"
+    return env
 
 
 class _JsonSandboxProcess:

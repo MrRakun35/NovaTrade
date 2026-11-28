@@ -204,8 +204,14 @@ def _handle_live_request(session, resolver: _UniverseResolver, request: dict[str
 
 
 def main() -> int:
+    allow_no_landlock = str(os.environ.get("QD_SANDBOX_ALLOW_NO_LANDLOCK", "")).strip().lower() in {
+        "1",
+        "true",
+        "yes",
+        "on",
+    }
     os.environ.clear()
-    os.environ.update({
+    clean_env = {
         "LANG": "C.UTF-8",
         "LC_ALL": "C.UTF-8",
         "TZ": "UTC",
@@ -214,7 +220,10 @@ def main() -> int:
         "OPENBLAS_NUM_THREADS": "1",
         "OMP_NUM_THREADS": "1",
         "MKL_NUM_THREADS": "1",
-    })
+    }
+    if allow_no_landlock:
+        clean_env["QD_SANDBOX_ALLOW_NO_LANDLOCK"] = "1"
+    os.environ.update(clean_env)
     protocol = os.fdopen(os.dup(sys.stdout.fileno()), "wb", buffering=0)
     request_stream = sys.stdin.buffer
     sys.stdout = _NullWriter()

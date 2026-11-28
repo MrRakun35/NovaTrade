@@ -849,6 +849,8 @@ def safe_exec_isolated(
         "OMP_NUM_THREADS": "1",
         "MKL_NUM_THREADS": "1",
     }
+    if str(os.getenv("QD_SANDBOX_ALLOW_NO_LANDLOCK", "")).strip().lower() in {"1", "true", "yes", "on"}:
+        clean_env["QD_SANDBOX_ALLOW_NO_LANDLOCK"] = "1"
     try:
         with tempfile.TemporaryDirectory(prefix="quantdinger-sandbox-") as temp_dir:
             proc = subprocess.Popen(
@@ -953,6 +955,8 @@ def safe_discover_strategy_isolated(
         "OMP_NUM_THREADS": "1",
         "MKL_NUM_THREADS": "1",
     }
+    if str(os.getenv("QD_SANDBOX_ALLOW_NO_LANDLOCK", "")).strip().lower() in {"1", "true", "yes", "on"}:
+        clean_env["QD_SANDBOX_ALLOW_NO_LANDLOCK"] = "1"
     proc = None
     windows_job = None
     try:

@@ -87,6 +87,7 @@ x-worker-environment: &worker-environment
   LIVE_TRADING_ORDER_SAFE_RETRIES: ${LIVE_TRADING_ORDER_SAFE_RETRIES:-1}
   LIVE_TRADING_ORDER_RETRY_BACKOFF_SEC: ${LIVE_TRADING_ORDER_RETRY_BACKOFF_SEC:-0.5}
   LIVE_TRADING_ORDER_RETRY_JITTER_RATIO: ${LIVE_TRADING_ORDER_RETRY_JITTER_RATIO:-0.2}
+  QD_SANDBOX_ALLOW_NO_LANDLOCK: ${QD_SANDBOX_ALLOW_NO_LANDLOCK:-false}
 
 services:
   env-sync:
@@ -319,6 +320,7 @@ services:
       - CELERY_BROKER_URL=${CELERY_BROKER_URL:-}
       - CELERY_RESULT_BACKEND=${CELERY_RESULT_BACKEND:-}
       - SKIP_AUTO_MIGRATE=true
+      - QD_SANDBOX_ALLOW_NO_LANDLOCK=${QD_SANDBOX_ALLOW_NO_LANDLOCK:-false}
       # Database connection pool tuning (see app/utils/db_postgres.py).
       # Defaults are safe for ~50 concurrent DB users; raise if you run many
       # bots or see `connection pool exhausted` errors.
@@ -676,8 +678,8 @@ services:
     #   FRONTEND_TAG   — per-side override, decouples FE from BE
     #   IMAGE_TAG      — unified knob, sets both FE and BE (BE only relevant in ghcr.yml)
     #   latest         — fallback; pin semver in project-root .env (e.g. IMAGE_TAG=5.0.1)
-    image: ${FRONTEND_IMAGE:-ghcr.io/openbyteinc/quantdinger-frontend}:${FRONTEND_TAG:-${IMAGE_TAG:-latest}}
-    pull_policy: always
+    image: ${FRONTEND_IMAGE:-ghcr.io/openbyteinc/quantdinger-frontend}:${FRONTEND_TAG:-6.0.7}
+    pull_policy: missing
     container_name: quantdinger-frontend
     restart: unless-stopped
     ports:
@@ -726,8 +728,8 @@ services:
   # It proxies /api to the same backend service, so users do not need to
   # manually configure a server URL for the one-click Docker stack.
   mobile:
-    image: ${MOBILE_IMAGE:-ghcr.io/openbyteinc/quantdinger-mobile}:${MOBILE_TAG:-${IMAGE_TAG:-latest}}
-    pull_policy: always
+    image: ${MOBILE_IMAGE:-ghcr.io/openbyteinc/quantdinger-mobile}:${MOBILE_TAG:-6.2.5}
+    pull_policy: missing
     container_name: quantdinger-mobile
     restart: unless-stopped
     ports:

@@ -75,6 +75,16 @@ def _system_library_roots(base_dir: Path) -> list[Path]:
     return roots
 
 
+def _allow_no_landlock() -> bool:
+    """Opt-in fallback for single-user local dev kernels compiled without Landlock."""
+    return str(os.environ.get("QD_SANDBOX_ALLOW_NO_LANDLOCK", "")).strip().lower() in {
+        "1",
+        "true",
+        "yes",
+        "on",
+    }
+
+
 def _apply_landlock_filesystem_policy(base_dir: Path) -> None:
     """Deny application, secret, procfs, and arbitrary host-file access on Linux."""
     if not sys.platform.startswith("linux"):
@@ -111,6 +121,10 @@ def _apply_landlock_filesystem_policy(base_dir: Path) -> None:
     abi = int(syscall(create_ruleset_nr, 0, 0, create_version))
     if abi < 1:
         error = ctypes.get_errno()
+        # Only fall back on kernels built without Landlock (ENOSYS=38 / EOPNOTSUPP=95)
+        # when the operator explicitly enabled QD_SANDBOX_ALLOW_NO_LANDLOCK.
+        if error in (38, 95) and _allow_no_landlock():
+            return
         raise RuntimeError(f"Landlock is unavailable (errno={error})")
 
     handled = (
@@ -265,8 +279,11 @@ def _apply_seccomp_capability_policy() -> None:
 
 def _apply_os_isolation(base_dir: Path) -> None:
     """Apply fail-closed kernel boundaries before any untrusted code runs."""
-    _apply_seccomp_capability_policy()
-    _apply_landlock_filesystem_policy(base_dir)
+    try:
+        _apply_seccomp_capability_policy()
+        _apply_landlock_filesystem_policy(base_dir)
+    finally:
+        os.environ.pop("QD_SANDBOX_ALLOW_NO_LANDLOCK", None)
 
 
 class _NullWriter(io.TextIOBase):
@@ -877,8 +894,9 @@ def main() -> int:
     # Popen already supplies a clean environment. Clear it again before any
     # third-party import so a future caller cannot accidentally weaken that
     # contract by changing only the parent-side launcher.
+    allow_no_landlock = _allow_no_landlock()
     os.environ.clear()
-    os.environ.update({
+    clean_env = {
         "LANG": "C.UTF-8",
         "LC_ALL": "C.UTF-8",
         "TZ": "UTC",
@@ -887,7 +905,10 @@ def main() -> int:
         "OPENBLAS_NUM_THREADS": "1",
         "OMP_NUM_THREADS": "1",
         "MKL_NUM_THREADS": "1",
-    })
+    }
+    if allow_no_landlock:
+        clean_env["QD_SANDBOX_ALLOW_NO_LANDLOCK"] = "1"
+    os.environ.update(clean_env)
     # Keep a private protocol descriptor, then detach untrusted native writes
     # from the parent pipes. Python-level stdout/stderr are also suppressed by
     # _execute, but dup2 protects against C-extension writes to fd 1 or 2.
