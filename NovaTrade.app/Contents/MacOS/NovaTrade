@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+APP_ROOT="$(cd "$(dirname "$0")/../../.." && pwd)"
+LAUNCHER="$APP_ROOT/NovaTrade-Baslat.command"
+chmod +x "$LAUNCHER" "$APP_ROOT/scripts/launcher/novatrade-mac.sh" 2>/dev/null || true
+open -a Terminal "$LAUNCHER"

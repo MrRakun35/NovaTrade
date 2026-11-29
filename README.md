@@ -1,4 +1,81 @@
 <div align="center">
+  <a href="https://github.com/MrRakun35/NovaTrade">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="deploy/branding/logo-dark.png">
+      <img src="deploy/branding/logo-light.png" alt="NovaTrade logo" width="380">
+    </picture>
+  </a>
+
+  <p><strong>NovaTrade — Yapay Zekâ Destekli Algoritmik Trade ve Araştırma Platformu</strong></p>
+  <p>BIST (649 hisse, 15 dk gecikmeli), Kripto (Binance, OKX, Bybit, Bitget, Gate.io, HTX, Hyperliquid, Aster, Rota.Finance), ABD/HK hisseleri, Forex, Backtest, Canlı İşlem ve Türkçe arayüz — tek tıkla kendi bilgisayarınızda çalıştırın.</p>
+
+  <p>
+    <a href="https://x.com/MrRakun35"><strong>X (@MrRakun35)</strong></a>
+    ·
+    <a href="https://t.me/algobotapp"><strong>Telegram</strong></a>
+    ·
+    <a href="https://www.youtube.com/@mr_rakun35"><strong>YouTube</strong></a>
+    ·
+    <a href="https://github.com/MrRakun35/NovaTrade"><strong>GitHub</strong></a>
+  </p>
+</div>
+
+---
+
+## Hızlı Başlangıç: Tek Tıkla Kurulum (Windows & macOS)
+
+NovaTrade’i çalıştırmak için bilgisayarınıza **Python, Node.js veya Git kurmanıza gerek yoktur**. Yalnızca **Docker Desktop** kurulu olması yeterlidir.
+
+### 1. Adım: Docker Desktop Kurulumu
+
+1. Resmi adresten işletim sisteminize uygun **Docker Desktop** kurulum dosyasını indirin:
+   - 👉 https://www.docker.com/products/docker-desktop/
+2. **macOS kullanıcıları:**
+   - M1 / M2 / M3 / M4 işlemcili Mac’ler için **Apple Silicon**, eski Intel Mac’ler için **Intel Chip** sürümünü seçin.
+   - İndirilen `.dmg` dosyasını açıp Docker’ı `Applications` klasörüne sürükleyin ve bir kez çalıştırın.
+3. **Windows kullanıcıları:**
+   - İndirilen kurulum dosyasını çalıştırın ve kurulum sırasında **Use WSL 2 instead of Hyper-V** seçeneğini işaretli bırakın.
+   - Kurulum sonrası bilgisayarınızı yeniden başlatıp **Docker Desktop** uygulamasını açın ve sol altta yeşil/hazır (*Engine running*) durumunu görün.
+
+### 2. Adım: NovaTrade’i İndirme
+
+- **En kolay yol (Git gerekmez):** Bu sayfanın sağ üstündeki yeşil **`<> Code`** butonuna tıklayıp **`Download ZIP`** seçeneğiyle indirin ve ZIP dosyasını bir klasöre çıkarın.
+- **Alternatif (Git ile):**
+  ```bash
+  git clone https://github.com/MrRakun35/NovaTrade.git
+  ```
+
+### 3. Adım: Tek Tıkla Başlatma, Güncelleme ve Durdurma Dosyaları
+
+İndirdiğiniz klasörün içinde işletim sisteminize göre çift tıklayarak kullanabileceğiniz hazır başlatıcılar bulunur:
+
+| İşletim Sistemi | Dosya | Ne İşe Yarar? |
+| :--- | :--- | :--- |
+| **macOS** | `NovaTrade.app` | NovaTrade ikonlu uygulama başlatıcısıdır; çift tıkladığınızda Docker’ı kontrol eder, ilk kurulumu yapar ve uygulamayı tarayıcıda açar. |
+| **macOS** | `NovaTrade-Baslat.command` | `NovaTrade.app` ile aynı başlatma işlemini doğrudan Terminal üzerinden çalıştırır. |
+| **macOS** | `NovaTrade-Guncelle.command` | GitHub’daki en son güncellemeleri indirir (`.env` ayarlarınız ve veritabanınız silinmez) ve servisleri yeniden başlatır. |
+| **macOS** | `NovaTrade-Durdur.command` | Tüm servisleri güvenli şekilde durdurur; verileriniz ve ayarlarınız korunur. |
+| **Windows** | `NovaTrade-Baslat.bat` | Çift tıkladığınızda Docker’ı kontrol eder, ilk kurulumu yapar, servisleri başlatır ve tarayıcıyı otomatik açar. |
+| **Windows** | `NovaTrade-Guncelle.bat` | GitHub’dan son sürümü indirir (ZIP ile indirmiş olsanız bile çalışır), ayarlarınızı ve veritabanınızı koruyarak günceller. |
+| **Windows** | `NovaTrade-Durdur.bat` | Tüm servisleri güvenli şekilde durdurur; verileriniz korunur. |
+
+> **macOS ZIP uyarısı:** ZIP olarak indirdiyseniz ilk kez açarken macOS güvenlik uyarısı verebilir. Bu durumda `NovaTrade.app` veya `NovaTrade-Baslat.command` dosyasına **sağ tıklayıp → Aç (Open)** seçeneğini seçmeniz yeterlidir.
+
+### İlk Açılışta Neler Otomatik Yapılır?
+
+1. **Docker Desktop** kapalıysa otomatik olarak açılır ve hazır olana kadar beklenir.
+2. `.env` dosyası yoksa otomatik olarak oluşturulur; tüm veritabanı ve şifreleme anahtarları rastgele güvenli değerlerle üretilir.
+3. İlk açılışta backend imajı hazırlanır (**1–3 dakika** sürebilir; sonraki açılışlar birkaç saniye sürer).
+4. Servisler hazır olduğunda tarayıcınızda otomatik olarak **`http://127.0.0.1:8888/`** adresi açılır.
+5. **İlk giriş kullanıcı adı:** `NovaTrade` *(dil menüsünden sağ üstte **TR Türkçe** seçebilirsiniz)*.
+6. **Güncelleme:** Yeni özellikler eklendiğinde `NovaTrade-Guncelle` dosyasına çift tıklamanız yeterlidir; borsa API bağlantılarınız, stratejileriniz ve veritabanınız korunur.
+
+---
+
+<details>
+<summary><strong>Upstream QuantDinger Documentation (English)</strong></summary>
+
+<div align="center">
   <a href="https://github.com/OpenByteInc/QuantDinger">
     <picture>
       <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/logo-dark.png">
@@ -948,3 +1025,5 @@ simultaneously winning and losing until the order actually fills. Backtests open
 the box. Live trading collapses the wavefunction. Trade carefully.
 
 <p align="center"><sub>If QuantDinger is useful to you, a GitHub star helps the project a lot.</sub></p>
+
+</details>

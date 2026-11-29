@@ -11,3 +11,66 @@
 .qd-loading-dark .brand-mark__dark-wordmark {
   display: none !important;
 }
+
+/* Make AI Research left watchlist/monitor rail independently scrollable within the viewport */
+.copilot-workbench.research-layout .left-rail.research-tools-rail {
+  height: calc(100vh - 88px) !important;
+  max-height: calc(100vh - 88px) !important;
+  position: sticky;
+  top: 12px;
+  display: flex !important;
+  flex-direction: column !important;
+  min-height: 0 !important;
+  overflow: hidden !important;
+}
+
+.copilot-workbench.research-layout .rail-panel.research-tools-panel,
+.copilot-workbench.research-layout .research-tools-tabs,
+.copilot-workbench.research-layout .research-tools-tabs > .ant-tabs-content,
+.copilot-workbench.research-layout .research-tools-tabs > .ant-tabs-content > .ant-tabs-tabpane-active,
+.copilot-workbench.research-layout .research-tools-panel .watch-panel,
+.copilot-workbench.research-layout .research-tools-panel .monitor-panel {
+  flex: 1 1 auto !important;
+  min-height: 0 !important;
+  display: flex !important;
+  flex-direction: column !important;
+  overflow: hidden !important;
+}
+
+.copilot-workbench.research-layout .research-tools-tabs > .ant-tabs-bar,
+.copilot-workbench.research-layout .research-tools-panel .add-watch {
+  flex-shrink: 0 !important;
+}
+
+.copilot-workbench.research-layout .research-tools-panel .watch-list,
+.copilot-workbench.research-layout .research-tools-panel .monitor-list {
+  flex: 1 1 auto !important;
+  min-height: 0 !important;
+  max-height: none !important;
+  overflow-y: auto !important;
+  overscroll-behavior: contain;
+  padding-right: 4px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(148, 163, 184, 0.35) transparent;
+}
+
+.copilot-workbench.research-layout .research-tools-panel .watch-list::-webkit-scrollbar,
+.copilot-workbench.research-layout .research-tools-panel .monitor-list::-webkit-scrollbar {
+  width: 6px;
+}
+
+.copilot-workbench.research-layout .research-tools-panel .watch-list::-webkit-scrollbar-track,
+.copilot-workbench.research-layout .research-tools-panel .monitor-list::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.copilot-workbench.research-layout .research-tools-panel .watch-list::-webkit-scrollbar-thumb,
+.copilot-workbench.research-layout .research-tools-panel .monitor-list::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.32);
+  border-radius: 999px;
+}
+
+.copilot-workbench.research-layout .research-tools-panel .watch-list::-webkit-scrollbar-thumb:hover,
+.copilot-workbench.research-layout .research-tools-panel .monitor-list::-webkit-scrollbar-thumb:hover {
+  background: rgba(148, 163, 184, 0.52);
+}
