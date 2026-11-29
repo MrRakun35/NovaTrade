@@ -565,10 +565,10 @@ CONFIG_SCHEMA = {
                 'key': 'GOOGLE_MODEL',
                 'label': 'Gemini Model',
                 'type': 'text',
-                'default': 'gemini-1.5-flash',
+                'default': 'gemini-2.5-flash',
                 'link': 'https://ai.google.dev/gemini-api/docs/models',
                 'link_text': 'settings.link.viewModels',
-                'description': 'Model: gemini-1.5-flash, gemini-1.5-pro, gemini-2.0-flash-exp',
+                'description': 'Model: gemini-2.5-flash, gemini-2.5-pro, gemini-2.5-flash-lite',
                 'group': 'google'
             },
             # DeepSeek

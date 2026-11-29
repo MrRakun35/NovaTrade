@@ -132,8 +132,8 @@ PROVIDER_CONFIGS = {
     },
     LLMProvider.GOOGLE: {
         "base_url": "https://generativelanguage.googleapis.com/v1beta",
-        "default_model": "gemini-1.5-flash",
-        "fallback_model": "gemini-1.5-flash",
+        "default_model": "gemini-2.5-flash",
+        "fallback_model": "gemini-2.5-flash",
     },
     LLMProvider.DEEPSEEK: {
         "base_url": "https://api.deepseek.com/v1",
@@ -695,7 +695,8 @@ class LLMService:
         return ": ".join(parts)
 
     def _call_google_gemini(self, messages: list, model: str, temperature: float,
-                           api_key: str, base_url: str, timeout: int) -> str:
+                           api_key: str, base_url: str, timeout: int,
+                           use_json_mode: bool = True) -> str:
         """Call Google Gemini API."""
         # The key travels in a header, not the query string: request URLs end up
         # inside requests' exception messages, which are logged.
@@ -733,13 +734,16 @@ class LLMService:
             elif role == "assistant":
                 contents.append({"role": "model", "parts": parts or [{"text": ""}]})
         
+        generation_config = {
+            "temperature": temperature,
+            "maxOutputTokens": self.get_max_tokens(),
+        }
+        if use_json_mode:
+            generation_config["responseMimeType"] = "application/json"
+
         data = {
             "contents": contents,
-            "generationConfig": {
-                "temperature": temperature,
-                "maxOutputTokens": self.get_max_tokens(),
-                "responseMimeType": "application/json",
-            }
+            "generationConfig": generation_config,
         }
         
         if system_instruction:
@@ -1313,7 +1317,8 @@ class LLMService:
                 elif p == LLMProvider.GOOGLE:
                     result = self._call_google_gemini(
                         messages, current_model, temperature,
-                        api_key, base_url, timeout
+                        api_key, base_url, timeout,
+                        use_json_mode=use_json_mode
                     )
                 else:
                     # OpenAI-compatible providers

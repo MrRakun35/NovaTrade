@@ -886,7 +886,13 @@ def fetch_bist_symbols() -> List[SymbolMasterRow]:
         ("GUBRF", "Gubre Fabrikalari"),
         ("EKGYO", "Emlak Konut GYO"),
     ]
-    rows: List[SymbolMasterRow] = []
+    rows: List[SymbolMasterRow] = [
+        SymbolMasterRow("BIST", "XU100/TL", "BIST 100 Endeksi (TL)", "BIST", "TRY", asset_class="index"),
+        SymbolMasterRow("BIST", "XU030/TL", "BIST 30 Endeksi (TL)", "BIST", "TRY", asset_class="index"),
+        SymbolMasterRow("BIST", "XU100/USD", "BIST 100 Endeksi (USD)", "BIST", "USD", asset_class="index"),
+        SymbolMasterRow("BIST", "XU030/USD", "BIST 30 Endeksi (USD)", "BIST", "USD", asset_class="index"),
+    ]
+    equity_rows: List[SymbolMasterRow] = []
     try:
         resp = requests.post(
             "https://scanner.tradingview.com/turkey/scan",
@@ -906,7 +912,7 @@ def fetch_bist_symbols() -> List[SymbolMasterRow]:
             name = _clean_text(cols[1] if len(cols) > 1 else "") or sym
             asset_kind = str(cols[2] if len(cols) > 2 else "stock").strip().lower()
             if sym and name:
-                rows.append(
+                equity_rows.append(
                     SymbolMasterRow(
                         "BIST",
                         sym,
@@ -918,8 +924,67 @@ def fetch_bist_symbols() -> List[SymbolMasterRow]:
                 )
     except Exception as e:
         logger.warning("bist symbol source unavailable, using static fallback: %s", e)
-    if not rows:
-        rows = [SymbolMasterRow("BIST", sym, name, "BIST", "TRY") for sym, name in fallback]
+    if not equity_rows:
+        equity_rows = [SymbolMasterRow("BIST", sym, name, "BIST", "TRY") for sym, name in fallback]
+    rows.extend(equity_rows)
+
+    # Fetch all continuous BIST VIOP front-month futures (*1!)
+    viop_fallback = [
+        ("XU030D1!", "BIST 30 Vadeli (VIOP)", "TRY"),
+        ("USDTRY1!", "USD/TRY Vadeli (VIOP)", "TRY"),
+        ("EURTRY1!", "EUR/TRY Vadeli (VIOP)", "TRY"),
+        ("XAUTRY1!", "Gram Altin Vadeli (VIOP)", "TRY"),
+        ("XAUUSD1!", "Ons Altin Vadeli (VIOP)", "USD"),
+        ("THYAO1!", "THYAO Vadeli (VIOP)", "TRY"),
+        ("GARAN1!", "GARAN Vadeli (VIOP)", "TRY"),
+        ("AKBNK1!", "AKBNK Vadeli (VIOP)", "TRY"),
+        ("ISCTR1!", "ISCTR Vadeli (VIOP)", "TRY"),
+        ("YKBNK1!", "YKBNK Vadeli (VIOP)", "TRY"),
+        ("ASELS1!", "ASELS Vadeli (VIOP)", "TRY"),
+        ("SISE1!", "SISE Vadeli (VIOP)", "TRY"),
+        ("SAHOL1!", "SAHOL Vadeli (VIOP)", "TRY"),
+        ("EREGL1!", "EREGL Vadeli (VIOP)", "TRY"),
+        ("TCELL1!", "TCELL Vadeli (VIOP)", "TRY"),
+    ]
+    viop_rows: List[SymbolMasterRow] = []
+    try:
+        vresp = requests.post(
+            "https://scanner.tradingview.com/futures/scan",
+            json={
+                "filter": [{"left": "exchange", "operation": "equal", "right": "BIST"}],
+                "columns": ["name", "description"],
+                "sort": {"sortBy": "volume", "sortOrder": "desc"},
+                "range": [0, 350],
+            },
+            timeout=20,
+            headers={"User-Agent": "NovaTrade/1.0"},
+        )
+        vresp.raise_for_status()
+        for item in (vresp.json() or {}).get("data") or []:
+            cols = item.get("d") or []
+            sym = _clean_symbol(cols[0] if len(cols) > 0 else "")
+            if not sym.endswith("1!"):
+                continue
+            name = _clean_text(cols[1] if len(cols) > 1 else "") or sym
+            quote = "USD" if sym in ("XAUUSD1!", "EURUSD1!", "GBPUSD1!") else "TRY"
+            viop_rows.append(
+                SymbolMasterRow(
+                    "BIST",
+                    sym,
+                    name,
+                    "BIST",
+                    quote,
+                    asset_class="future",
+                )
+            )
+    except Exception as e:
+        logger.warning("bist viop futures source unavailable, using static fallback: %s", e)
+    if not viop_rows:
+        viop_rows = [
+            SymbolMasterRow("BIST", sym, name, "BIST", quote, asset_class="future")
+            for sym, name, quote in viop_fallback
+        ]
+    rows.extend(viop_rows)
     return _unique_rows(rows)
 
 

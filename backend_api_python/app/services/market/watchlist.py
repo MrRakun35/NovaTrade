@@ -110,17 +110,42 @@ def list_watchlist(user_id: int) -> list[dict]:
     return rows
 
 
+BIST_INDEX_SYMBOLS: tuple[str, ...] = (
+    "XU100/TL",
+    "XU030/TL",
+    "XU100/USD",
+    "XU030/USD",
+)
+
+BIST_VIOP_PRIORITY: tuple[str, ...] = (
+    "XU030D1!",
+    "USDTRY1!",
+    "EURTRY1!",
+    "XAUTRY1!",
+    "XAUUSD1!",
+    "THYAO1!",
+    "GARAN1!",
+    "AKBNK1!",
+    "ISCTR1!",
+    "YKBNK1!",
+    "ASELS1!",
+    "SISE1!",
+    "SAHOL1!",
+    "EREGL1!",
+)
+
+
 def add_bist_group_to_watchlist(user_id: int, group: str) -> dict:
-    """Bulk-add BIST 30, BIST 100, or all active BIST symbols to a user's watchlist."""
+    """Bulk-add BIST 30, BIST 100, Endeks (index), Vadeli (futures), or all BIST symbols."""
     key = str(group or "").strip().lower()
-    if key not in {"bist30", "bist100", "all"}:
+    if key not in {"bist30", "bist100", "all", "index", "futures"}:
         raise ValueError("market.invalidBistGroup")
 
     with get_db_connection() as db:
         cur = db.cursor()
         cur.execute(
             """
-            SELECT id AS asset_id, UPPER(symbol) AS symbol
+            SELECT id AS asset_id, UPPER(symbol) AS symbol, COALESCE(asset_class, '') AS asset_class
             FROM qd_market_assets
             WHERE market = 'BIST' AND is_active = 1
             ORDER BY symbol ASC, id ASC
@@ -129,13 +154,40 @@ def add_bist_group_to_watchlist(user_id: int, group: str) -> dict:
         all_rows = [dict(r) for r in (cur.fetchall() or [])]
 
         by_symbol = {str(r["symbol"]): int(r["asset_id"]) for r in all_rows if r.get("symbol")}
-        if key == "bist30":
+        if key == "index":
+            pool_rows = [
+                r for r in all_rows
+                if str(r.get("symbol") or "") in BIST_INDEX_SYMBOLS
+                or str(r.get("asset_class") or "").lower() == "index"
+            ]
+            target_limit = len(pool_rows)
+            preferred = BIST_INDEX_SYMBOLS
+        elif key == "futures":
+            pool_rows = [
+                r for r in all_rows
+                if str(r.get("symbol") or "").endswith("1!")
+                or str(r.get("asset_class") or "").lower() == "future"
+            ]
+            target_limit = len(pool_rows)
+            preferred = BIST_VIOP_PRIORITY
+        elif key == "bist30":
+            pool_rows = [
+                r for r in all_rows
+                if not str(r.get("symbol") or "").endswith("1!")
+                and "/" not in str(r.get("symbol") or "")
+            ]
             target_limit = 30
             preferred = BIST30_SYMBOLS
         elif key == "bist100":
+            pool_rows = [
+                r for r in all_rows
+                if not str(r.get("symbol") or "").endswith("1!")
+                and "/" not in str(r.get("symbol") or "")
+            ]
             target_limit = 100
             preferred = BIST100_SYMBOLS
         else:
+            pool_rows = all_rows
             target_limit = len(all_rows)
             preferred = ()
 
@@ -149,7 +201,7 @@ def add_bist_group_to_watchlist(user_id: int, group: str) -> dict:
                 if len(selected) >= target_limit:
                     break
         if len(selected) < target_limit:
-            for r in all_rows:
+            for r in pool_rows:
                 aid = int(r["asset_id"])
                 sym = str(r["symbol"])
                 if aid not in seen_ids:
