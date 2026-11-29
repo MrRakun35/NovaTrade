@@ -4,6 +4,18 @@
 
 This guide defines the minimum checks before moving from backtest or signal mode to real capital. Venue, broker, region, and account type affect available products; the active catalog and account response take precedence over static examples.
 
+## Quick Trade quantity conversion
+
+Quick Trade rejects quote-amount orders with HTTP 400 when it cannot obtain a positive, finite conversion price or calculate a positive, finite base quantity. It never treats the input USDT amount as a base-asset quantity on failure. Rejection happens before derivative account configuration and order submission; no order is automatically retried. Valid limit prices and recent reference prices retain their existing conversion paths. Spot orders explicitly entered in base quantity retain their separate sizing path. Deploy the backend fix for enforcement and the desktop/mobile locale updates for the translated rejection message; no database migration is required.
+
+## Strategy order numeric validation
+
+Live strategy sizing and the order queue reject non-finite quantities, prices and sizing inputs. Quote-to-base conversion rejects overflow and nonzero amounts that underflow to zero, instead of treating them as a flat target. Entry budget checks also reject non-finite balances, positions and calculated limits. Grid sizing skips invalid conversions and invalid normalized quantities before submission. Explicit zero targets and zero-quantity close-all requests retain their exit semantics; exits are not subject to the entry budget cap. These checks apply across the venues using the shared strategy gateway. Deploy the backend and trading workers together; no database migration is required.
+
+## Broker order numeric validation
+
+Alpaca, IBKR, Tiger, Webull and Forthright validate order numbers at both the HTTP entry point and the broker adapter. Required quantities, notionals and limit prices must be positive and finite; optional protection prices may be zero when disabled. NaN, infinity, negative values, booleans and malformed numbers are rejected locally. Alpaca limit-notional conversion also rejects overflow and quantities that round to zero. IBKR bracket orders and Alpaca attached protection validate their inputs before submitting the parent order. Existing share precision, HK board-lot rules and supported notional orders remain in effect. Deploy the backend and any trading workers using these adapters together; no migration is required.
+
 ## Support boundary
 
 | Market | Current live venues | Key limit |
@@ -51,6 +63,24 @@ Active results are refreshed after 30 seconds without hiding the last timestampe
 Confirmed zero-fill cancellations use a guarded local update; concurrent local fills prevent that update. Verification never posts trades, changes positions/cells, starts a runner or submits/cancels exchange orders. Running grids retain their existing poller/actor accounting owner. A partial/full fill not yet posted locally remains visibly pending; for a stopped grid it requires operator review, not automatic repair from this panel. No orders or holdings are deleted by verification. Contract tests cover ordinary spot and USDT swaps for Binance, OKX, Bitget (Classic/UTA), Bybit, Gate and HTX; this is not a live-account certification or support for every product family.
 
 Deploy the updated backend and trading workers together, followed by the desktop frontend for queued/pending/terminal labels. No database migration is required. This path repairs recoverable evidence; it cannot reconstruct records already removed by the exchange's history-retention policy.
+
+## Startup and worker recovery
+
+`STRATEGY_RUNTIME_STARTUP_TIMEOUT_SECONDS` bounds startup readiness polling per
+command (default 900 seconds, minimum 60). It includes historical-data
+loading and is separate from the sandbox callback timeout. Pending readiness
+polls retain the clock even when another controller claims them. Only takeover
+of an expired processing claim by a different worker resets the clock. Restart
+trading workers after changing this environment setting.
+
+Polling runtimes expose readiness before their first risk or signal cycle.
+Deferring a startup command stops its command heartbeat before returning it to
+pending. A terminal startup failure fences and cancels the local runtime without
+submitting closes or cancelling broker orders; an owned runtime lease is released
+after local exit, or allowed to expire if local shutdown times out. Existing
+orders and positions still require reconciliation. Deploy the worker fix before
+starting a previously failed strategy again; do not repair this state by deleting
+lease rows. No database migration is required.
 
 ## While running
 
@@ -158,7 +188,19 @@ HK candle-provider exceptions now permit the next configured fallback. Tencent H
 
 For daily live evaluation, `Daily signal waiting for fresh quotes` lists missing symbols, provider sources and observation ages (up to ten examples). Recovery is logged separately. `Daily signal evaluated` reports the completed signal session and intent count, including zero. Intent count is before broker submission and does not mean filled orders. Compare the same source, parameters, completed session **and strategy-owned positions** when investigating different accounts: a held stock may qualify for continued allocation while an empty account has no new-entry signal. These changes require updated strategy workers; no database migration is needed.
 
+## Binance REST request coordination
+
+Binance public market data and private REST clients share a request guard. With the standard Compose deployment it uses jobs Redis; standalone processes without a configured Redis endpoint use process-local coordination only. `BINANCE_REST_REDIS_URL` overrides the endpoint. All QuantDinger processes/deployments sharing an outbound IP must use the same Redis endpoint and `BINANCE_REST_NAMESPACE`. A configured coordinator outage defers requests rather than falling back to unlimited traffic. Other software using the same IP is outside this guard.
+
+Market data/fee queries and account reads have separate shared budgets, each defaulting to `BINANCE_REST_READS_PER_SECOND=5`. Brief congestion waits at most two seconds; longer waits return a retryable rate-limit error without sending HTTP. These are conservative request-count budgets, not a complete model of Binance endpoint weights. `X-MBX-USED-WEIGHT-1M` at `BINANCE_REST_WEIGHT_SOFT_LIMIT=1800` defers reads until the next minute. Writes do not consume these read budgets, and successful write responses are preserved even if publishing the weight feedback fails. There are no new automatic write retries.
+
+HTTP 429/418 establishes a shared cooldown for all Binance REST traffic, including writes, based on `Retry-After` and any `banned until` timestamp (the longer deadline wins). Without a server deadline the fallback is 60/120 seconds respectively, plus one second of margin. Live hosts share a conservative scope; demo/test hosts are separate. Existing bans must still expire at Binance. Fee reconciliation remains pending and does not perform immediate retry loops; K-line retrieval does not repeatedly retry the same limited venue or label the symbol invalid. Futures execution requests the account's mark price first and fetches a generic quote only if it is unavailable.
+
+Restart affected backend/market-data/trading workers after deploying or changing these environment settings. No migration is required. This guard reduces avoidable load; it cannot guarantee exchange availability or provide local stop execution while quotes/account REST are unavailable.
+
 ## Incident response
+
+For non-Binance REST coordination and official venue references, see [Exchange REST limits](EXCHANGE_REST_LIMITS.md).
 
 1. Stop new entries and additions.
 2. Record deployment, account, instrument, order IDs, timestamps, and errors.
@@ -166,3 +208,59 @@ For daily live evaluation, `Daily signal waiting for fresh quotes` lists missing
 4. Before cancelling or reducing, confirm the action cannot cross protected manual inventory.
 5. Stop the strategy or use emergency stop if risk continues to grow.
 6. Do not restart until the root cause and ledger are reconciled.
+
+
+## Attached protection capabilities and uncertain submissions
+
+Manual Quick Trade validates protection before placing the entry:
+
+| Path | Fixed TP/SL | Percentage trailing |
+| --- | --- | --- |
+| Binance / OKX / Bitget swaps | Native | Native; Binance accepts ratios 0.001–0.1 |
+| Gate / HTX swaps | Native | Native; HTX minimum ratio 0.001 |
+| Bybit swaps | Native | Percentage attachment rejected; native distance uses a different contract |
+| Crypto spot | Rejected | Rejected |
+| Alpaca US stocks | Native bracket/OTO | Rejected |
+| IBKR US / HK stocks | Attached bracket children | Native trailing child on limit entries only |
+| Tiger US / HK stocks | Native legs on limit entries only | Native trailing leg on limit entries only |
+| Webull US stocks | Native combo; whole shares only | Attached trailing not integrated |
+| Forthright manual orders | Unchanged; not integrated | Unchanged; not integrated |
+| Agent paper orders | Rejected until simulated protection is implemented | Rejected |
+
+API ratios use decimals (`0.02` = 2%, `0.05` = 5%). Desktop and mobile inputs use percentages (`2` = 2%) and convert once. Activation without a trailing
+ratio, negative/non-finite values, and conflicting aliases are invalid.
+Short-entry activation ratios of 1 or more are rejected before entry because they would produce a nonpositive activation price.
+Web, Agent and MCP calls share these checks. Stock strategy protection remains
+runtime-owned by default; this table concerns manual entry APIs.
+
+Strategy percentage trailing on Bybit stays runtime-owned: its native
+`trailingStop` is an absolute price distance for the account position, not a
+percentage of the running extreme for a strategy allocation. HTX ratios below 0.001 and Binance ratios outside its native range stay runtime-owned rather than being silently clamped. Such markers must never be shown as native attachment. Gate and HTX native trailing uses filled contract quantities; unknown HTX position mode prevents submission. With no activation gain configured, Gate starts immediately and HTX uses the entry price as its activation threshold. Native order execution, price source and lifetime follow the venue rules; HTX uses `optimal_20`, which does not guarantee a complete fill.
+
+Quick Trade persists the entry and `dispatching` before sending protective
+legs. The reconciler serializes account/instrument mutations, reloads the row,
+and claims each new cumulative-fill boundary before submission. Partial fills
+use distinct stable protection IDs. A fully filled order with pending
+protection remains eligible even after fee/history reconciliation finishes.
+Each acknowledged leg is retained if a later leg fails.
+
+A timeout/crash after the dispatch boundary leaves an uncertain exchange write.
+It is **not automatically replayed**: the row becomes `failed` with a review
+message, including any known acknowledgements. Check exchange orders and the
+remaining position before repairing missing protection. Do not repeat the entry.
+There is no local Quick Trade stop monitor as a fallback. Strategies retain their
+existing runtime protection. Runtime protection still depends on a running
+executor, usable prices and the market's execution session.
+
+Alpaca, IBKR, Tiger and Webull distinguish confirmed protection children from parent acceptance. Alpaca requests nested children; failure of that read preserves the accepted entry. Tiger checks child orders once. Webull verifies child identities and statuses when returned in the combo response; a parent-only response remains unconfirmed. Unknown/rejected child status requires broker-side review. Both tickets display that warning without repeating the entry. Stock broker orders use their broker order views, not the crypto Quick Trade protection journal.
+
+Stock percentage trailing cannot be combined with a fixed stop or an activation-gain parameter; a fixed take-profit is allowed. Desktop/mobile stock close tickets do not attach new opening protection. Tiger/Webull child orders use DAY validity and regular trading sessions; IBKR children use GTC. Expiration must not be mistaken for permanent coverage. Existing native order query/cancel screens are not a universal manager for every new conditional-order family: use the venue's order view to verify, modify or cancel orders not listed locally. Standalone Alpaca/Webull trailing orders, Bybit distance-based position trailing and crypto spot OCO are separate integrations, not implemented by these attached-entry controls. Forthright native strategy orders are explicitly deferred.
+
+No database migration is required; the journal is stored in existing
+`qd_quick_trades.raw_result._quick_trade` metadata. Existing `failed` protection
+rows require exchange reconciliation by the operator rather than blind retries.
+
+Deploy the backend and trading workers together with both clients. Offline adapter/receipt tests do not certify a live account, regional availability or venue execution.
+
+References: [Gate futures](https://www.gate.com/docs/developers/apiv4/en/futures/), [HTX USDT swaps](https://huobiapi.github.io/docs/usdt_swap/v1/en/), [Tiger orders](https://docs-en.itigerup.com/docs/place-order), [Webull stock orders](https://developer.webull.com/apis/docs/trade-api/stock/), [Alpaca orders](https://docs.alpaca.markets/us/docs/orders-at-alpaca), [IBKR trailing stops](https://www.interactivebrokers.com/docs/tws-api/order-types/trailing-stop), [Bybit trading-stop](https://bybit-exchange.github.io/docs/v5/position/trading-stop),
+[Binance algo orders](https://developers.binance.com/docs/derivatives/usds-margined-futures/trade/rest-api/New-Algo-Order).
