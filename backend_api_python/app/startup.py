@@ -261,6 +261,12 @@ def _start_scheduler_services(*, include_celery_managed: bool = False) -> None:
         start_indicator_signal_alert_worker()
     except Exception:
         logger.error("Failed to start indicator signal alert worker", exc_info=True)
+    try:
+        from app.services.chart_drawings import start_chart_drawing_alert_worker
+
+        start_chart_drawing_alert_worker()
+    except Exception:
+        logger.error("Failed to start chart drawing alert worker", exc_info=True)
 
     try:
         from app.services.market_catalog_sync import start_market_catalog_sync_on_boot

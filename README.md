@@ -59,7 +59,7 @@ NovaTrade’i çalıştırmak için bilgisayarınıza **Python, Node.js veya Git
 | **Windows** | `NovaTrade-Guncelle.bat` | GitHub’dan son sürümü indirir (ZIP ile indirmiş olsanız bile çalışır), ayarlarınızı ve veritabanınızı koruyarak günceller. |
 | **Windows** | `NovaTrade-Durdur.bat` | Tüm servisleri güvenli şekilde durdurur; verileriniz korunur. |
 
-> **macOS ZIP uyarısı:** ZIP olarak indirdiyseniz ilk kez açarken macOS güvenlik uyarısı verebilir. Bu durumda `NovaTrade.app` veya `NovaTrade-Baslat.command` dosyasına **sağ tıklayıp → Aç (Open)** seçeneğini seçmeniz yeterlidir.
+> **macOS ZIP uyarısı:** ZIP olarak indirdiyseniz ilk kez açarken macOS güvenlik ("kötü amaçlı yazılım doğrulanamadı") uyarısı verebilir. Bu durumda **Sistem Ayarları → Gizlilik ve Güvenlik → Yine de Aç** seçeneğini kullanabilir veya klasör içinde Terminal açıp `xattr -cr . && chmod +x NovaTrade-*.command scripts/launcher/novatrade-mac.sh NovaTrade.app/Contents/MacOS/NovaTrade` komutunu bir kez çalıştırabilirsiniz.
 
 ### İlk Açılışta Neler Otomatik Yapılır?
 
@@ -67,7 +67,9 @@ NovaTrade’i çalıştırmak için bilgisayarınıza **Python, Node.js veya Git
 2. `.env` dosyası yoksa otomatik olarak oluşturulur; tüm veritabanı ve şifreleme anahtarları rastgele güvenli değerlerle üretilir.
 3. İlk açılışta backend imajı hazırlanır (**1–3 dakika** sürebilir; sonraki açılışlar birkaç saniye sürer).
 4. Servisler hazır olduğunda tarayıcınızda otomatik olarak **`http://127.0.0.1:8888/`** adresi açılır.
-5. **İlk giriş kullanıcı adı:** `NovaTrade` *(dil menüsünden sağ üstte **TR Türkçe** seçebilirsiniz)*.
+5. **Varsayılan İlk Yönetici (Admin) Giriş Bilgileri:**
+   - **Kullanıcı Adı:** `NovaTrade`
+   - **Şifre:** `123456` *(İlk girişte güvenlik için mutlaka şifrenizi değiştirin — uygulama da ilk girişte şifre değiştirme hatırlatması gösterir; dil menüsünden sağ üstte **TR Türkçe** seçebilirsiniz.)*
 6. **Güncelleme:** Yeni özellikler eklendiğinde `NovaTrade-Guncelle` dosyasına çift tıklamanız yeterlidir; borsa API bağlantılarınız, stratejileriniz ve veritabanınız korunur.
 
 ---

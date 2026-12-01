@@ -75,6 +75,7 @@ def register_human_blueprints(api: Api) -> None:
     from app.routes.ai_chat import ai_chat_blp
     from app.routes.indicator import indicator_blp
     from app.routes.indicator_signal_alerts import indicator_signal_alerts_blp
+    from app.routes.chart_drawings import chart_drawings_blp
     from app.routes.strategy import strategy_blp
     from app.routes.credentials import credentials_blp
     from app.routes.dashboard import dashboard_blp
@@ -104,6 +105,7 @@ def register_human_blueprints(api: Api) -> None:
         (ai_chat_blp, "/api/ai"),
         (indicator_blp, "/api/indicator"),
         (indicator_signal_alerts_blp, "/api/indicator"),
+        (chart_drawings_blp, "/api/indicator"),
         (strategy_blp, "/api"),
         (credentials_blp, "/api/credentials"),
         (dashboard_blp, "/api/dashboard"),

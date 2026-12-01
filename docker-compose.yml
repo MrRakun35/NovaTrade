@@ -705,6 +705,8 @@ services:
       - ./deploy/branding/frontend-assets/index-Bvb2TYTf.js:/usr/share/nginx/html/assets/index-Bvb2TYTf.js:ro
       - ./deploy/branding/frontend-assets/index-BdFzP_t7.js:/usr/share/nginx/html/assets/index-BdFzP_t7.js:ro
       - ./deploy/branding/frontend-assets/index-BNXC7TPY.js:/usr/share/nginx/html/assets/index-BNXC7TPY.js:ro
+      - ./deploy/branding/frontend-assets/KlineChart-vIfs-46p.js:/usr/share/nginx/html/assets/KlineChart-vIfs-46p.js:ro
+      - ./deploy/branding/frontend-assets/chartDrawings-NovaTrade.js:/usr/share/nginx/html/assets/chartDrawings-NovaTrade.js:ro
       - ./deploy/branding/frontend-assets/tr-TR-NovaTrade.js:/usr/share/nginx/html/assets/tr-TR-NovaTrade.js:ro
     environment:
       # nginx envsubst will inject this into the proxy_pass directive at start.
