@@ -83,10 +83,12 @@ def _run_sync(run_id: int) -> None:
         rows, contexts = fetch_crypto_symbols_with_diagnostics()
         written = upsert_symbol_master(rows) if rows else 0
         from app.services.symbol_master_sync import sync_symbol_master
-        for market, result in sync_symbol_master(["HKStock", "Futures", "BIST"]).items():
-            exchange_name = (
-                "HKEX" if market == "HKStock" else "BIST" if market == "BIST" else "forthright"
-            )
+        for market, result in sync_symbol_master(["HKStock", "USStock", "Futures", "BIST"]).items():
+            exchange_name = {
+                "HKStock": "HKEX",
+                "USStock": "US",
+                "BIST": "BIST",
+            }.get(market, "forthright")
             contexts.append({"exchange": exchange_name, "market_type": market, **result})
             written += int(result.get("upserted") or 0)
         reclassified = reclassify_stored_equity_products()
